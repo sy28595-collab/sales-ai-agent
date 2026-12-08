@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Local environment and database
+.env.*
+!.env.example
+
+# SQLite database files
+*.sqlite3
+*.db
+
+# Local IDE settings
+.vscode/
