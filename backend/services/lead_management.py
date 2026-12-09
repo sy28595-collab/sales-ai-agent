@@ -147,7 +147,37 @@ def _get_lead_or_raise(db: Session, lead_id: int) -> Lead:
 
 
 def _iso(value: datetime | None) -> str | None:
-    return value.isoformat() if value else None
+    """
+    ISO time string with timezone. SQLite gives dates back without a timezone,
+    but they are always saved in UTC, so we mark them as UTC. Without this the
+    browser would read them as local time (5h30m off in India).
+    """
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.isoformat()
+
+
+def _to_bool(value: Any) -> bool:
+    """Treat "false", "no", "0", "off" and "" as False (form data often sends strings)."""
+    if isinstance(value, str):
+        return value.strip().lower() not in ("", "false", "no", "0", "off")
+    return bool(value)
+
+
+def _to_list(value: Any) -> list:
+    """A single string becomes a one-item list instead of a list of characters."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    return list(value)
+
+
+def _escape_like(text: str) -> str:
+    """Make % and _ in a search term match literally."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 # ---------------------------------------------------------------------------
@@ -357,7 +387,7 @@ def create_lead(db: Session, data: dict, created_by: str = "system") -> Lead:
     lead = Lead(
         customer_id=customer.id,
         source=source,
-        consent=bool(data.get("consent", False)),
+        consent=_to_bool(data.get("consent", False)),
         service_requirement=data.get("service_requirement"),
         budget=data.get("budget"),
         timeline=data.get("timeline"),
@@ -365,7 +395,7 @@ def create_lead(db: Session, data: dict, created_by: str = "system") -> Lead:
         purchase_intent=data.get("purchase_intent"),
         decision_role=data.get("decision_role"),
         message=data.get("message"),
-        missing_fields=list(data.get("missing_fields") or []),
+        missing_fields=_to_list(data.get("missing_fields")),
         is_duplicate=duplicate_of is not None,
         duplicate_of_id=duplicate_of.id if duplicate_of else None,
     )
@@ -440,14 +470,14 @@ def list_leads(
     if not include_duplicates:
         query = query.where(Lead.is_duplicate.is_(False))
     if search and search.strip():
-        term = f"%{search.strip()}%"
+        term = f"%{_escape_like(search.strip())}%"
         query = query.where(
             or_(
-                Customer.name.ilike(term),
-                Customer.email.ilike(term),
-                Customer.phone.ilike(term),
-                Customer.company.ilike(term),
-                Lead.service_requirement.ilike(term),
+                Customer.name.ilike(term, escape="\\"),
+                Customer.email.ilike(term, escape="\\"),
+                Customer.phone.ilike(term, escape="\\"),
+                Customer.company.ilike(term, escape="\\"),
+                Lead.service_requirement.ilike(term, escape="\\"),
             )
         )
 
@@ -472,7 +502,11 @@ def update_lead_details(db: Session, lead_id: int, data: dict, changed_by: str =
 
     for field in LEAD_DETAIL_FIELDS:
         if field in data and data[field] is not None:
-            new_value = list(data[field]) if field == "missing_fields" else data[field]
+            new_value = data[field]
+            if field == "missing_fields":
+                new_value = _to_list(new_value)
+            elif field == "consent":
+                new_value = _to_bool(new_value)
             old_value = getattr(lead, field)
             if old_value != new_value:
                 setattr(lead, field, new_value)
@@ -592,6 +626,13 @@ def save_lead_score(
     if not ruleset_version:
         raise ValueError("ruleset_version is required")
 
+    for f in factors:
+        missing = [key for key in ("factor", "points", "max_points") if key not in f]
+        if missing:
+            raise ValueError(f"Score factor {f!r} is missing: {', '.join(missing)}")
+        if not 0 <= int(f["points"]) <= int(f["max_points"]):
+            raise ValueError(f"Score factor '{f['factor']}': points must be between 0 and max_points")
+
     lead = _get_lead_or_raise(db, lead_id)
 
     lead.score_factors.clear()
@@ -689,6 +730,8 @@ def get_or_create_conversation(db: Session, session_id: str, channel: str = "cha
 def add_message(db: Session, session_id: str, role: str, content: str) -> Message:
     """Save one chat message. Creates the conversation on the first message."""
     _check_choice(role, MESSAGE_ROLES, "role")
+    if not content or not content.strip():
+        raise ValueError("Message content is required")
     conversation = get_or_create_conversation(db, session_id)
     message = Message(conversation_id=conversation.id, role=role, content=content)
     db.add(message)
