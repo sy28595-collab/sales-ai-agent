@@ -1,0 +1,32 @@
+Database module – live check on a real SQLite file
+Date: 09 December 2026, 20:01
+
+1) Start the backend:  uvicorn backend.main:app
+   GET / -> {"message":"Sales AI Agent API is running"}
+
+2) Tables created automatically on startup:
+   assignments         lead_history        messages          
+   conversations       lead_score_factors  notes             
+   customers           leads               notifications     
+
+3) Save synthetic data through lead_management (form lead, chat, score, note, repeat enquiry):
+   lead 1 saved, lead 2 saved as duplicate of lead 1: True
+
+4) Backend restarted. Data read back straight from the database file:
+   id  email                      source        score  category  is_duplicate  duplicate_of_id
+   --  -------------------------  ------------  -----  --------  ------------  ---------------
+   1   test.customer@example.com  website_form  82     Hot       0                            
+   2   test.customer@example.com  chat                           1             1              
+
+   tbl                 rows
+   ------------------  ----
+   customers           1   
+   leads               2   
+   conversations       1   
+   messages            2   
+   lead_score_factors  1   
+   notes               1   
+   lead_history        5   
+
+5) Foreign keys are enforced:
+   Error: stepping, FOREIGN KEY constraint failed (19)
