@@ -1,3 +1,12 @@
-from backend.database.connection import Base, SessionLocal, engine, get_db, init_db
+"""Database package exports."""
 
-__all__ = ["Base", "SessionLocal", "engine", "get_db", "init_db"]
+from backend.database.connection import (
+    DATABASE_URL,
+    Base,
+    SessionLocal,
+    engine,
+    get_db,
+    init_db,
+)
+
+__all__ = ["DATABASE_URL", "Base", "SessionLocal", "engine", "get_db", "init_db"]

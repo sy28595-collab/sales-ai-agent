@@ -101,7 +101,7 @@ def test_qualified_lead_is_scored_and_notified(monkeypatch) -> None:
         assert response.status_code == 201
         lead = response.json()
         assert lead["score"] == 100
-        assert lead["category"] == "hot"
+        assert lead["category"] == "Hot"
         assert lead["status"] == "qualified"
         assert len(lead["score_factors"]) == 5
         assert lead["scoring_version"] == "2.0"
@@ -119,19 +119,19 @@ def test_qualified_lead_is_scored_and_notified(monkeypatch) -> None:
 
 def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> None:
     scenarios = [
-        ("empty", {}, 0, "disqualified", [0, 0, 0, 0, 0]),
+        ("empty", {}, 0, "Disqualified", [0, 0, 0, 0, 0]),
         (
             "requirement only",
             {"service_requirement": "CRM setup"},
             20,
-            "disqualified",
+            "Disqualified",
             [20, 0, 0, 0, 0],
         ),
         (
             "two signals",
             {"service_requirement": "CRM setup", "budget": "$5k"},
             40,
-            "nurture",
+            "Nurture",
             [20, 0, 20, 0, 0],
         ),
         (
@@ -142,7 +142,7 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
                 "timeline": "Next month",
             },
             60,
-            "warm",
+            "Warm",
             [20, 0, 20, 20, 0],
         ),
         (
@@ -154,7 +154,7 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
                 "purchase_intent": "Ready",
             },
             80,
-            "hot",
+            "Hot",
             [20, 0, 20, 20, 20],
         ),
         (
@@ -166,7 +166,7 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
                 "purchase_intent": "Ready",
             },
             100,
-            "hot",
+            "Hot",
             [20, 20, 20, 20, 20],
         ),
     ]
@@ -205,7 +205,7 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
             assert persisted.json()["category"] == expected_category
             assert persisted.json()["score_factors"] == lead["score_factors"]
 
-            if expected_category == "hot":
+            if expected_category == "Hot":
                 hot_lead_ids.append(lead["id"])
 
         notifications = client.get("/notifications")
@@ -213,7 +213,10 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
         assert [notification["lead_id"] for notification in notifications.json()] == list(
             reversed(hot_lead_ids)
         )
-        assert all(notification["type"] == "lead_hot" for notification in notifications.json())
+        assert all(
+            notification["type"] == "high_priority_lead"
+            for notification in notifications.json()
+        )
 
 
 def test_consent_is_required_and_score_updates_after_lead_changes(monkeypatch) -> None:
@@ -267,13 +270,13 @@ def test_score_threshold_qualifies_on_update(monkeypatch) -> None:
         )
         lead = response.json()
         assert lead["score"] == 60
-        assert lead["category"] == "warm"
+        assert lead["category"] == "Warm"
         assert lead["status"] == "new"
 
         updated = client.patch(f"/leads/{lead['id']}", json={"purchase_intent": "High"})
         assert updated.status_code == 200
         assert updated.json()["score"] == 80
-        assert updated.json()["category"] == "hot"
+        assert updated.json()["category"] == "Hot"
         assert updated.json()["status"] == "qualified"
         assert len(client.get("/notifications").json()) == 1
 
@@ -290,7 +293,7 @@ def test_score_categories_and_contact_validation(monkeypatch) -> None:
         )
         lead = response.json()
         assert lead["score"] == 0
-        assert lead["category"] == "disqualified"
+        assert lead["category"] == "Disqualified"
         assert lead["status"] == "disqualified"
         assert client.get("/notifications").json() == []
 
@@ -308,7 +311,7 @@ def test_score_categories_and_contact_validation(monkeypatch) -> None:
         )
         lead = response.json()
         assert lead["score"] == 80
-        assert lead["category"] == "hot"
+        assert lead["category"] == "Hot"
         contact = next(factor for factor in lead["score_factors"] if factor["factor"] == "valid_contact")
         assert contact["points"] == 0
         assert contact["reason"] == "No valid email or phone provided"
@@ -330,7 +333,7 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
         )
         warm_lead = response.json()
         assert warm_lead["score"] == 80
-        assert warm_lead["category"] == "hot"
+        assert warm_lead["category"] == "Hot"
 
         nurture_response = client.post(
             "/leads",
@@ -344,7 +347,7 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
         )
         nurture_lead = nurture_response.json()
         assert nurture_lead["score"] == 40
-        assert nurture_lead["category"] == "nurture"
+        assert nurture_lead["category"] == "Nurture"
 
         warm_response = client.post(
             "/leads",
@@ -358,6 +361,6 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
         )
         warm_lead = warm_response.json()
         assert warm_lead["score"] == 60
-        assert warm_lead["category"] == "warm"
+        assert warm_lead["category"] == "Warm"
         assert len(client.get("/notifications").json()) == 1
 

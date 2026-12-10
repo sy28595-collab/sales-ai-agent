@@ -104,17 +104,17 @@ def calculate_score(lead: Lead) -> ScoreResult:
     )
     score = sum(factor.points for factor in factors)
     if score >= HOT_SCORE:
-        category = "hot"
+        category = "Hot"
     elif score >= WARM_SCORE:
-        category = "warm"
+        category = "Warm"
     elif score >= NURTURE_SCORE:
-        category = "nurture"
+        category = "Nurture"
     else:
-        category = "disqualified"
+        category = "Disqualified"
     missing_fields = [key for key, _, value in criteria if not _present(value)]
     if not contact_valid:
         missing_fields.insert(1, "valid_contact")
-    qualified = lead.consent and not lead.is_duplicate and category == "hot"
+    qualified = lead.consent and not lead.is_duplicate and category == "Hot"
     return ScoreResult(score, category, qualified, factors, missing_fields)
 
 
@@ -174,7 +174,7 @@ def apply_score(
     previously_hot: bool | None = None,
 ) -> None:
     if previously_hot is None:
-        previously_hot = lead.category == "hot"
+        previously_hot = lead.category == "Hot"
     old_status = lead.status
     old_score = lead.score
     old_category = lead.category
@@ -186,7 +186,7 @@ def apply_score(
     if lead.status in {"new", "qualified", "disqualified"}:
         lead.status = (
             "disqualified"
-            if result.category == "disqualified"
+            if result.category == "Disqualified"
             else "qualified"
             if result.qualified
             else "new"
@@ -194,7 +194,7 @@ def apply_score(
     if lead.pipeline_stage in {"new", "qualified", "disqualified"}:
         lead.pipeline_stage = (
             "disqualified"
-            if result.category == "disqualified"
+            if result.category == "Disqualified"
             else "qualified"
             if result.qualified
             else "new"
@@ -214,11 +214,11 @@ def apply_score(
             )
         )
 
-    if notify and result.category == "hot" and not previously_hot:
+    if notify and result.category == "Hot" and not previously_hot:
         db.add(
             Notification(
                 lead=lead,
-                type="lead_hot",
+                type="high_priority_lead",
                 title="Hot lead",
                 message=f"{lead.customer.name or 'A new lead'} scored {result.score}/100.",
                 is_read=False,

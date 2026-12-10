@@ -63,7 +63,7 @@ def update_lead(lead_id: int, payload: LeadUpdate, db: Session = Depends(get_db)
     if lead is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lead not found")
 
-    previously_hot = lead.category == "hot"
+    previously_hot = lead.category == "Hot"
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(lead, field, value)
     apply_score(

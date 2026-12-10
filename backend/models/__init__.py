@@ -1,5 +1,24 @@
-from backend.models.crm import LeadHistory, LeadScoreFactor, Notification
+"""ORM models."""
+
+from backend.models.conversation import Conversation, Message
+from backend.models.crm import (
+    Assignment,
+    LeadHistory,
+    LeadScoreFactor,
+    Note,
+    Notification,
+)
 from backend.models.customer import Customer
 from backend.models.lead import Lead
 
-__all__ = ["Customer", "Lead", "LeadHistory", "LeadScoreFactor", "Notification"]
+__all__ = [
+    "Assignment",
+    "Conversation",
+    "Customer",
+    "Lead",
+    "LeadHistory",
+    "LeadScoreFactor",
+    "Message",
+    "Note",
+    "Notification",
+]
