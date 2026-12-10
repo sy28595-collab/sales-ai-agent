@@ -1,0 +1,83 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class CustomerCreate(BaseModel):
+    name: str | None = Field(default=None, max_length=150)
+    email: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=30)
+    company: str | None = Field(default=None, max_length=200)
+    business_type: str | None = Field(default=None, max_length=100)
+
+
+class LeadCreate(BaseModel):
+    customer: CustomerCreate
+    source: str = Field(min_length=1, max_length=30)
+    consent: bool
+    service_requirement: str | None = None
+    budget: str | None = Field(default=None, max_length=100)
+    timeline: str | None = Field(default=None, max_length=100)
+    urgency: str | None = Field(default=None, max_length=50)
+    purchase_intent: str | None = Field(default=None, max_length=50)
+    decision_role: str | None = Field(default=None, max_length=100)
+    message: str | None = None
+
+
+class LeadUpdate(BaseModel):
+    consent: bool | None = None
+    service_requirement: str | None = None
+    budget: str | None = Field(default=None, max_length=100)
+    timeline: str | None = Field(default=None, max_length=100)
+    urgency: str | None = Field(default=None, max_length=50)
+    purchase_intent: str | None = Field(default=None, max_length=50)
+    decision_role: str | None = Field(default=None, max_length=100)
+    message: str | None = None
+
+
+class CustomerRead(CustomerCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+
+
+class ScoreFactorRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    factor: str
+    points: int
+    max_points: int
+    reason: str | None
+
+
+class LeadRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    customer: CustomerRead
+    source: str
+    consent: bool
+    service_requirement: str | None
+    budget: str | None
+    timeline: str | None
+    urgency: str | None
+    purchase_intent: str | None
+    decision_role: str | None
+    message: str | None
+    missing_fields: list[str] | None
+    score: int | None
+    category: str | None
+    scoring_version: str | None
+    status: str
+    pipeline_stage: str
+    score_factors: list[ScoreFactorRead]
+    created_at: datetime
+    updated_at: datetime
+
+
+class NotificationRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    lead_id: int | None
+    type: str
+    title: str
+    message: str | None
+    is_read: bool
+    created_at: datetime
