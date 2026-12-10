@@ -276,29 +276,30 @@ def find_matching_customer(db: Session, email: str | None = None, phone: str | N
                 return customer
     return None
 
-
 def find_duplicate_lead(
     db: Session,
     email: str | None = None,
     phone: str | None = None,
+    service_requirement: str | None = None,
     within_days: int = DUPLICATE_WINDOW_DAYS,
 ) -> Lead | None:
-    """
-    Duplicate matching rule for leads:
-    a lead is a duplicate when the same customer (see find_matching_customer)
-    already has an *open* lead (not closed / converted / disqualified)
-    created in the last `within_days` days. Returns that earlier lead, or None.
-    """
-    customer = find_matching_customer(db, email=email, phone=phone)
+
+    customer = find_matching_customer(
+        db, email=email, phone=phone
+    )
+
     if customer is None:
         return None
+
     since = _now() - timedelta(days=within_days)
+
     return db.scalar(
         select(Lead)
         .where(
             Lead.customer_id == customer.id,
             Lead.created_at >= since,
             Lead.status.not_in(FINISHED_STATUSES),
+            Lead.service_requirement == service_requirement,
         )
         .order_by(Lead.created_at.desc(), Lead.id.desc())
     )
@@ -351,7 +352,12 @@ def create_lead(db: Session, data: dict, created_by: str = "system") -> Lead:
     source = data.get("source") or "website_form"
     _check_choice(source, LEAD_SOURCES, "source")
 
-    duplicate_of = find_duplicate_lead(db, email=data.get("email"), phone=data.get("phone"))
+    duplicate_of = find_duplicate_lead(
+        db,
+        email=data.get("email"),
+        phone=data.get("phone"),
+        service_requirement=data.get("service_requirement"),
+)
     customer = get_or_create_customer(db, data)
 
     lead = Lead(
