@@ -2,46 +2,55 @@ import os
 import json
 import time
 
-from google import genai
 from dotenv import load_dotenv
 
 from backend.services.validation import validate_lead
-from backend.services.duplicate_detection import check_duplicate
 from backend.services.missing_information import detect_missing_information
 
 
-# Load API Key
 load_dotenv()
 
-API_KEY = os.getenv("GEMINI_API_KEY")
 
-if not API_KEY:
-    raise ValueError("GEMINI_API_KEY not found in .env file")
-
-client = genai.Client(api_key=API_KEY)
+class GeminiConfigurationError(Exception):
+    """Raised when Gemini API configuration is missing."""
 
 
-def extract_lead(conversation, existing_leads=None):
+class LeadExtractionError(Exception):
+    """Raised when Gemini extraction fails."""
 
-    if existing_leads is None:
-        existing_leads = []
+
+def get_gemini_client():
+    """
+    Initialize Gemini client only when extraction is requested.
+    Application startup will not fail if API key is missing.
+    """
+
+    api_key = os.getenv("GEMINI_API_KEY")
+
+    if not api_key:
+        raise GeminiConfigurationError(
+            "GEMINI_API_KEY is missing. Please configure it in your .env file."
+        )
+
+    from google import genai
+
+    return genai.Client(api_key=api_key)
+
+
+def extract_lead(conversation):
+
+    # Validate conversation
+    if not conversation or not conversation.strip():
+        raise ValueError("Conversation cannot be empty.")
 
     prompt = f"""
     You are an AI Lead Extraction Assistant.
 
     Extract the following information from the customer conversation:
 
-    1. name
-    2. email
-    3. phone
-    4. company
-    5. business_type
-    6. requirement
-    7. budget
-    8. timeline
-    9. urgency
-    10. purchase_intent
-    11. decision_role
+    name, email, phone, company, business_type,
+    requirement, budget, timeline, urgency,
+    purchase_intent, decision_role.
 
     Rules:
     - Never invent information.
@@ -70,26 +79,26 @@ def extract_lead(conversation, existing_leads=None):
             "decision_role": {"type": "STRING", "nullable": True}
         },
         "required": [
-            "name",
-            "email",
-            "phone",
-            "company",
-            "business_type",
-            "requirement",
-            "budget",
-            "timeline",
-            "urgency",
-            "purchase_intent",
+            "name", "email", "phone", "company",
+            "business_type", "requirement", "budget",
+            "timeline", "urgency", "purchase_intent",
             "decision_role"
         ]
     }
 
-    # Gemini Extraction with Retry
+    # Lazy Gemini initialization
+    client = get_gemini_client()
+
+    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
+    lead = None
+
+    # Gemini API with retry handling
     for attempt in range(3):
 
         try:
             response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
+                model=model,
                 contents=prompt,
                 config={
                     "response_mime_type": "application/json",
@@ -98,10 +107,26 @@ def extract_lead(conversation, existing_leads=None):
             )
 
             if not response.text:
-                raise ValueError("Empty response from Gemini")
+                raise LeadExtractionError(
+                    "Gemini returned an empty response."
+                )
 
             lead = json.loads(response.text)
+
+            if not isinstance(lead, dict):
+                raise LeadExtractionError(
+                    "Gemini returned an invalid JSON structure."
+                )
+
             break
+
+        except json.JSONDecodeError as error:
+            raise LeadExtractionError(
+                "Gemini returned invalid JSON."
+            ) from error
+
+        except LeadExtractionError:
+            raise
 
         except Exception as error:
 
@@ -109,103 +134,45 @@ def extract_lead(conversation, existing_leads=None):
 
             temporary_error = any(
                 code in error_message
-                for code in ["503", "429", "500", "502", "504"]
+                for code in ["503", "429", "500", "502", "504", "timeout"]
             )
 
             if temporary_error and attempt < 2:
-                print("Gemini temporarily unavailable. Retrying...")
-                time.sleep(3)
+                time.sleep(2)
+                continue
 
-            else:
-                raise RuntimeError(
-                    f"Lead extraction failed: {error}"
-                ) from error
+            raise LeadExtractionError(
+                f"Gemini extraction failed: {error}"
+            ) from error
 
-    # Lead Validation
+    if lead is None:
+        raise LeadExtractionError("Lead extraction could not be completed.")
+
+    # Ensure all expected fields exist
+    expected_fields = [
+        "name", "email", "phone", "company",
+        "business_type", "requirement", "budget",
+        "timeline", "urgency", "purchase_intent",
+        "decision_role"
+    ]
+
+    for field in expected_fields:
+        lead.setdefault(field, None)
+
+    # Validate extracted information
     errors = validate_lead(lead)
 
-    # Missing Information Detection
+    # Detect missing information
     missing_info = detect_missing_information(lead)
 
-    # Duplicate Detection
     if errors:
-
-        duplicate_result = {
-            "duplicate": False,
-            "reason": "Duplicate check skipped because validation failed"
-        }
-
         status = "Validation Failed"
-
     else:
+        status = "Valid New Lead"
 
-        duplicate_result = check_duplicate(
-            lead,
-            existing_leads
-        )
-
-        if duplicate_result["duplicate"]:
-            status = "Duplicate Lead"
-        else:
-            status = "Valid New Lead"
-
-    # Final Result
     return {
         "lead": lead,
         "validation_errors": errors,
-        "duplicate_check": duplicate_result,
         "missing_information": missing_info,
         "status": status
     }
-
-
-# TESTING
-if __name__ == "__main__":
-
-    conversation = """
-    My name is Rahul Sharma.
-    My email is rahul@gmail.com.
-    My phone number is 9876543210.
-    I work at ABC Technologies.
-    We are a technology business.
-    I need an AI chatbot.
-    Our budget is 50000.
-    We need it within 30 days.
-    I am the founder.
-    """
-
-    existing_leads = []
-
-    try:
-
-        print("\nAI LEAD EXTRACTION SYSTEM")
-
-        result = extract_lead(
-            conversation,
-            existing_leads
-        )
-
-        print("\nEXTRACTED LEAD INFORMATION")
-
-        for key, value in result["lead"].items():
-            print(f"{key}: {value}")
-
-        print("\nVALIDATION RESULT")
-
-        if result["validation_errors"]:
-            for error in result["validation_errors"]:
-                print("-", error)
-        else:
-            print("Lead Validation Successful!")
-
-        print("\nDUPLICATE DETECTION RESULT")
-        print(result["duplicate_check"])
-
-        print("\nMISSING INFORMATION RESULT")
-        print(result["missing_information"])
-
-        print("\nFINAL LEAD STATUS")
-        print(result["status"])
-
-    except Exception as error:
-        print("\nERROR:", error)
