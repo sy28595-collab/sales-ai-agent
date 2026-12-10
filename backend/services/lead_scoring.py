@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
+from backend.models.constants import DISQUALIFIED_PIPELINE_STAGE
 from backend.models.crm import LeadHistory, LeadScoreFactor, Notification
 from backend.models.lead import Lead
 
@@ -191,13 +192,16 @@ def apply_score(
             if result.qualified
             else "new"
         )
-    if lead.pipeline_stage in {"new", "qualified", "disqualified"}:
+    if result.category == "Disqualified":
+        lead.pipeline_stage = DISQUALIFIED_PIPELINE_STAGE
+    elif lead.pipeline_stage in {
+        "new",
+        "qualified",
+        "disqualified",
+        DISQUALIFIED_PIPELINE_STAGE,
+    }:
         lead.pipeline_stage = (
-            "disqualified"
-            if result.category == "Disqualified"
-            else "qualified"
-            if result.qualified
-            else "new"
+            "qualified" if result.qualified else "new"
         )
 
     save_lead_score(db, lead, result.factors)

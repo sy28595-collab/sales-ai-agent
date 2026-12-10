@@ -4,28 +4,37 @@ from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.models.crm import Notification
-from backend.schemas import NotificationRead
+from backend.schemas import APIResponse, NotificationRead
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
-@router.get("", response_model=list[NotificationRead])
+@router.get("", response_model=APIResponse[list[NotificationRead]])
 def list_notifications(
     unread_only: bool = False,
     limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_db),
-) -> list[Notification]:
+) -> APIResponse[list[NotificationRead]]:
     statement = select(Notification)
     if unread_only:
         statement = statement.where(Notification.is_read.is_(False))
     statement = statement.order_by(Notification.created_at.desc(), Notification.id.desc()).limit(limit)
-    return list(db.scalars(statement).all())
+    notifications = list(db.scalars(statement).all())
+    return APIResponse[list[NotificationRead]](
+        success=True,
+        message="Notifications retrieved successfully",
+        data=notifications,
+        meta={"limit": limit, "returned": len(notifications)},
+    )
 
 
-@router.patch("/{notification_id}/read", response_model=NotificationRead)
+@router.patch(
+    "/{notification_id}/read",
+    response_model=APIResponse[NotificationRead],
+)
 def mark_notification_read(
     notification_id: int, db: Session = Depends(get_db)
-) -> Notification:
+) -> APIResponse[NotificationRead]:
     notification = db.get(Notification, notification_id)
     if notification is None:
         raise HTTPException(
@@ -34,4 +43,8 @@ def mark_notification_read(
     notification.is_read = True
     db.commit()
     db.refresh(notification)
-    return notification
+    return APIResponse[NotificationRead](
+        success=True,
+        message="Notification marked as read",
+        data=notification,
+    )

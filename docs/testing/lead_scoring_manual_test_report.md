@@ -74,3 +74,40 @@ The initial manual duplicate test exposed that the API bypassed the CRM duplicat
 No failing cases or blocking issues remain. Invalid contact values are accepted but receive 0 contact points. A Hot lead without consent still generates the configured Hot-category in-app alert, while remaining unqualified. Notifications are in-app only.
 
 The test server and isolated temporary SQLite database were stopped and removed after testing. No screenshots were captured; the API responses above are the verification evidence.
+
+## CRM contract integration follow-up
+
+The original live HTTP checks predate the versioned API contract. The current
+routes are under `/api/v1`; the follow-up integration checks exercise those
+routes and the common response envelope.
+
+**Validation:** `python -m pytest -q` — 51 passed, 0 failed.
+
+| Follow-up check | Result |
+|---|---|
+| Flat website form payload at `POST /api/v1/leads` | PASS — maps contact/service fields and returns `success`, `message`, `data`, and `meta` |
+| CRM search, category/source filters, duplicate exclusion, sorting and pagination at `GET /api/v1/leads` | PASS — filtered result and `total`/`limit`/`offset` metadata verified |
+| Invalid pipeline filter and missing lead errors | PASS — HTTP 422/404 with the common error envelope |
+| Disqualified category pipeline mapping | PASS — status remains `disqualified`; pipeline stage is valid `lost` |
+| CORS preflight | PASS — configured local origin allowed; unconfigured origin rejected |
+| Clearing a scoring input through PATCH | PASS — score and category are recalculated |
+
+Example response excerpt from the flat-form integration check:
+
+```json
+{
+  "success": true,
+  "message": "Lead created successfully",
+  "data": {
+    "score": 40,
+    "category": "Nurture",
+    "status": "new",
+    "pipeline_stage": "new"
+  },
+  "meta": null
+}
+```
+
+No pending test failures. The original 26-check manual run remains historical
+evidence; the new contract, CRM query, CORS, and pipeline behavior were verified
+by the current automated integration suite.

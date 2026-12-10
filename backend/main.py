@@ -1,10 +1,17 @@
+import os
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.database import init_db
 from backend.routers import leads, notifications
+from backend.schemas import APIResponse
 
 
 @asynccontextmanager
@@ -19,10 +26,63 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
-app.include_router(leads.router)
-app.include_router(notifications.router)
+cors_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "http://127.0.0.1:5500,http://localhost:5500,"
+        "http://127.0.0.1:3000,http://localhost:3000",
+    ).split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.include_router(leads.router, prefix="/api/v1")
+app.include_router(notifications.router, prefix="/api/v1")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def handle_http_exception(
+    _request: Request, exc: StarletteHTTPException
+) -> JSONResponse:
+    message = exc.detail if isinstance(exc.detail, str) else "Request failed"
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "success": False,
+            "message": message,
+            "data": None,
+            "meta": {"details": jsonable_encoder(exc.detail)}
+            if not isinstance(exc.detail, str)
+            else None,
+        },
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_error(
+    _request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={
+            "success": False,
+            "message": "Request validation failed",
+            "data": None,
+            "meta": {"errors": jsonable_encoder(exc.errors())},
+        },
+    )
 
 
 @app.get("/")
-def home() -> dict[str, str]:
-    return {"message": "Sales AI Agent API is running"}
+def home() -> APIResponse[dict[str, str]]:
+    return APIResponse(
+        success=True,
+        message="API is running",
+        data={"message": "Sales AI Agent API is running"},
+    )

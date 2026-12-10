@@ -30,6 +30,11 @@ By default, the API uses `sales_ai_agent.db` in the project root. Set `DATABASE_
 
 Interactive API documentation: `http://127.0.0.1:8000/docs`.
 
+The API permits local frontend origins on ports 5500 and 3000 by default. Set
+`CORS_ORIGINS` to a comma-separated list of exact frontend origins when deploying
+or using a different development port, for example
+`CORS_ORIGINS=https://sales.example.com`.
+
 ## Lead scoring and qualification
 
 Each of five factors contributes 20 points:
@@ -43,14 +48,24 @@ Each of five factors contributes 20 points:
 Scores classify as **Hot** (80–100), **Warm** (50–79), **Nurture** (30–49), or **Disqualified** (0–29). These factors are scored on presence only, except for contact format validation. Factor points and reasons are persisted.
 
 A lead is marked qualified when it is Hot, has consent, and is not a duplicate. Newly Hot leads create an unread `high_priority_lead` in-app notification. Recalculating an already-Hot lead does not create another alert unless it first leaves the Hot category.
+The Disqualified category keeps the lead status `disqualified` and uses the valid CRM pipeline stage `lost`.
 
 ## API routes
 
-- `POST /leads` — create and score a lead.
-- `GET /leads` and `GET /leads/{lead_id}` — list or inspect scored leads.
-- `PATCH /leads/{lead_id}` — update qualification data and recalculate.
-- `GET /notifications?unread_only=true` — list notifications.
-- `PATCH /notifications/{notification_id}/read` — mark a notification as read.
+- `POST /api/v1/leads` — create and score a lead. Accepts both the nested CRM
+  payload and the website form's flat `name`/`email`/`phone`/`company`/`service`
+  payload.
+- `GET /api/v1/leads` and `GET /api/v1/leads/{lead_id}` — list or inspect scored
+  leads. List supports `search`, `status`, `category`, `source`, `pipeline_stage`,
+  `assigned_to`, `include_duplicates`, `sort_by`, `descending`, `limit`, and
+  `offset`; the response metadata includes `total`, `limit`, and `offset`.
+- `PATCH /api/v1/leads/{lead_id}` — update qualification data and recalculate.
+- `GET /api/v1/notifications?unread_only=true` — list notifications.
+- `PATCH /api/v1/notifications/{notification_id}/read` — mark a notification as read.
+
+Successful responses use `{ "success": true, "message": "...", "data": ...,
+"meta": ... }`. HTTP and request-validation errors use the same fields with
+`success: false` and `data: null`.
 
 Other CRM, conversation, assignment, note, reporting, and duplicate-matching operations are provided by `backend.services.lead_management`.
 

@@ -486,7 +486,10 @@ def list_leads(
     sortable = {"created_at": Lead.created_at, "score": Lead.score, "updated_at": Lead.updated_at}
     column = sortable.get(sort_by, Lead.created_at)
     query = query.order_by(column.desc() if descending else column.asc(), Lead.id.desc())
-    query = query.options(selectinload(Lead.customer)).limit(limit).offset(offset)
+    query = query.options(
+        selectinload(Lead.customer),
+        selectinload(Lead.score_factors),
+    ).limit(limit).offset(offset)
 
     return list(db.scalars(query)), total
 

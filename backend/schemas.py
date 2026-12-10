@@ -1,7 +1,16 @@
 from datetime import datetime
-from typing import Literal
+from typing import Any, Generic, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+T = TypeVar("T")
+
+
+class APIResponse(BaseModel, Generic[T]):
+    success: bool
+    message: str
+    data: T | None = None
+    meta: dict[str, Any] | None = None
 
 
 class CustomerCreate(BaseModel):
@@ -14,7 +23,7 @@ class CustomerCreate(BaseModel):
 
 class LeadCreate(BaseModel):
     customer: CustomerCreate
-    source: Literal["website_form", "chat", "manual"]
+    source: Literal["website_form", "chat", "manual"] = "website_form"
     consent: bool
     service_requirement: str | None = None
     budget: str | None = Field(default=None, max_length=100)
@@ -23,6 +32,24 @@ class LeadCreate(BaseModel):
     purchase_intent: str | None = Field(default=None, max_length=50)
     decision_role: str | None = Field(default=None, max_length=100)
     message: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_website_form_payload(cls, value: Any) -> Any:
+        if not isinstance(value, dict):
+            return value
+
+        data = dict(value)
+        if "customer" not in data:
+            customer_fields = ("name", "email", "phone", "company", "business_type")
+            data["customer"] = {
+                field: data.pop(field) for field in customer_fields if field in data
+            }
+
+        service = data.pop("service", None)
+        if service is not None and "service_requirement" not in data:
+            data["service_requirement"] = service
+        return data
 
 
 class LeadUpdate(BaseModel):

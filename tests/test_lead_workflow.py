@@ -7,6 +7,7 @@ from sqlalchemy.pool import StaticPool
 from backend.database import connection
 from backend.database.connection import Base
 from backend.main import app
+from backend.models.constants import PIPELINE_STAGES
 from backend.models.crm import LeadScoreFactor
 from backend.models.customer import Customer
 from backend.models.lead import Lead
@@ -27,6 +28,15 @@ def make_client(monkeypatch) -> TestClient:
     )
     Base.metadata.drop_all(bind=engine)
     return TestClient(app)
+
+
+def response_data(response):
+    payload = response.json()
+    assert payload["success"] is True
+    assert "message" in payload
+    assert "data" in payload
+    assert "meta" in payload
+    return payload["data"]
 
 
 @pytest.mark.parametrize(
@@ -88,13 +98,13 @@ def test_duplicate_lead_reuses_customer_and_is_not_qualified(monkeypatch) -> Non
             "service_requirement": "CRM integration",
             "budget": "$5k",
         }
-        first = client.post("/leads", json=payload)
-        duplicate = client.post("/leads", json={**payload, "source": "chat"})
+        first = client.post("/api/v1/leads", json=payload)
+        duplicate = client.post("/api/v1/leads", json={**payload, "source": "chat"})
 
         assert first.status_code == 201
         assert duplicate.status_code == 201
-        first_lead = first.json()
-        duplicate_lead = duplicate.json()
+        first_lead = response_data(first)
+        duplicate_lead = response_data(duplicate)
         assert duplicate_lead["customer"]["id"] == first_lead["customer"]["id"]
         assert duplicate_lead["is_duplicate"] is True
         assert duplicate_lead["duplicate_of_id"] == first_lead["id"]
@@ -102,10 +112,168 @@ def test_duplicate_lead_reuses_customer_and_is_not_qualified(monkeypatch) -> Non
         assert duplicate_lead["status"] == "new"
 
 
+def test_flat_website_payload_and_common_response_contract(monkeypatch) -> None:
+    with make_client(monkeypatch) as client:
+        response = client.post(
+            "/api/v1/leads",
+            json={
+                "name": "Website Contact",
+                "email": "website@example.com",
+                "phone": "+1 415 555 0132",
+                "company": "Northwind",
+                "service": "CRM integration",
+                "message": "Please contact me",
+                "consent": True,
+            },
+        )
+
+        assert response.status_code == 201
+        envelope = response.json()
+        assert envelope["success"] is True
+        assert envelope["message"] == "Lead created successfully"
+        assert envelope["meta"] is None
+        assert envelope["data"]["customer"]["name"] == "Website Contact"
+        assert envelope["data"]["service_requirement"] == "CRM integration"
+        assert envelope["data"]["score"] == 40
+
+        health = client.get("/")
+        assert health.status_code == 200
+        assert health.json()["success"] is True
+        assert health.json()["data"]["message"] == "Sales AI Agent API is running"
+
+
+def test_crm_search_filters_and_pagination_use_standard_envelope(monkeypatch) -> None:
+    with make_client(monkeypatch) as client:
+        for name, company in (
+            ("Northwind One", "Northwind Labs"),
+            ("Northwind Two", "Northwind Systems"),
+            ("Contoso", "Contoso"),
+        ):
+            response = client.post(
+                "/api/v1/leads",
+                json={
+                    "customer": {
+                        "name": name,
+                        "company": company,
+                    },
+                    "source": "manual",
+                    "consent": True,
+                    "service_requirement": "CRM integration",
+                    "budget": "$5k",
+                    "timeline": "This quarter",
+                },
+            )
+            assert response.status_code == 201
+
+        response = client.get(
+            "/api/v1/leads",
+            params={
+                "search": "Northwind",
+                "category": "Warm",
+                "source": "manual",
+                "include_duplicates": "false",
+                "sort_by": "score",
+                "descending": "false",
+                "limit": 1,
+                "offset": 1,
+            },
+        )
+
+        assert response.status_code == 200
+        envelope = response.json()
+        assert envelope["success"] is True
+        assert envelope["meta"] == {"total": 2, "limit": 1, "offset": 1}
+        assert len(envelope["data"]) == 1
+        assert envelope["data"][0]["customer"]["name"].startswith("Northwind")
+
+
+def test_clearing_scoring_input_recalculates_lead(monkeypatch) -> None:
+    with make_client(monkeypatch) as client:
+        created = client.post(
+            "/api/v1/leads",
+            json={
+                "customer": {"name": "Clear Requirement"},
+                "source": "manual",
+                "consent": True,
+                "service_requirement": "CRM integration",
+                "budget": "$5k",
+                "timeline": "This quarter",
+            },
+        )
+        lead = response_data(created)
+        assert lead["score"] == 60
+
+        updated = client.patch(
+            f"/api/v1/leads/{lead['id']}",
+            json={"service_requirement": None},
+        )
+        assert updated.status_code == 200
+        updated_lead = response_data(updated)
+        assert updated_lead["service_requirement"] is None
+        assert updated_lead["score"] == 40
+        assert updated_lead["category"] == "Nurture"
+
+
+def test_error_envelope_pipeline_stage_and_cors(monkeypatch) -> None:
+    with make_client(monkeypatch) as client:
+        disqualified = client.post(
+            "/api/v1/leads",
+            json={
+                "customer": {"name": "Unqualified"},
+                "consent": True,
+            },
+        )
+        assert disqualified.status_code == 201
+        lead = response_data(disqualified)
+        assert lead["category"] == "Disqualified"
+        assert lead["pipeline_stage"] == "lost"
+        assert lead["pipeline_stage"] in PIPELINE_STAGES
+
+        invalid_filter = client.get(
+            "/api/v1/leads", params={"pipeline_stage": "disqualified"}
+        )
+        assert invalid_filter.status_code == 422
+        error = invalid_filter.json()
+        assert error["success"] is False
+        assert error["message"].startswith("Invalid pipeline stage")
+        assert error["data"] is None
+
+        missing_lead = client.get("/api/v1/leads/999")
+        assert missing_lead.status_code == 404
+        assert missing_lead.json() == {
+            "success": False,
+            "message": "Lead not found",
+            "data": None,
+            "meta": None,
+        }
+
+        allowed_origin = "http://127.0.0.1:5500"
+        preflight = client.options(
+            "/api/v1/leads",
+            headers={
+                "Origin": allowed_origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+        assert preflight.status_code == 200
+        assert preflight.headers["access-control-allow-origin"] == allowed_origin
+
+        rejected_preflight = client.options(
+            "/api/v1/leads",
+            headers={
+                "Origin": "https://untrusted.example",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+        assert rejected_preflight.status_code == 400
+        assert "access-control-allow-origin" not in rejected_preflight.headers
+
+
 def test_qualified_lead_is_scored_and_notified(monkeypatch) -> None:
     with make_client(monkeypatch) as client:
         response = client.post(
-            "/leads",
+            "/api/v1/leads",
             json={
                 "customer": {
                     "name": "Avery Smith",
@@ -122,22 +290,22 @@ def test_qualified_lead_is_scored_and_notified(monkeypatch) -> None:
         )
 
         assert response.status_code == 201
-        lead = response.json()
+        lead = response_data(response)
         assert lead["score"] == 100
         assert lead["category"] == "Hot"
         assert lead["status"] == "qualified"
         assert len(lead["score_factors"]) == 5
         assert lead["scoring_version"] == "2.0"
 
-        notifications = client.get("/notifications?unread_only=true")
+        notifications = client.get("/api/v1/notifications?unread_only=true")
         assert notifications.status_code == 200
-        assert len(notifications.json()) == 1
-        notification_id = notifications.json()[0]["id"]
+        assert len(response_data(notifications)) == 1
+        notification_id = response_data(notifications)[0]["id"]
 
-        marked_read = client.patch(f"/notifications/{notification_id}/read")
+        marked_read = client.patch(f"/api/v1/notifications/{notification_id}/read")
         assert marked_read.status_code == 200
-        assert marked_read.json()["is_read"] is True
-        assert client.get("/notifications?unread_only=true").json() == []
+        assert response_data(marked_read)["is_read"] is True
+        assert response_data(client.get("/api/v1/notifications?unread_only=true")) == []
 
 
 def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> None:
@@ -206,10 +374,10 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
                 "consent": True,
                 **signals,
             }
-            response = client.post("/leads", json=payload)
+            response = client.post("/api/v1/leads", json=payload)
 
             assert response.status_code == 201
-            lead = response.json()
+            lead = response_data(response)
             assert lead["score"] == expected_score
             assert lead["category"] == expected_category
             assert [factor["factor"] for factor in lead["score_factors"]] == [
@@ -222,30 +390,32 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
             assert [factor["points"] for factor in lead["score_factors"]] == expected_points
             assert [factor["max_points"] for factor in lead["score_factors"]] == [20] * 5
 
-            persisted = client.get(f"/leads/{lead['id']}")
+            persisted = client.get(f"/api/v1/leads/{lead['id']}")
             assert persisted.status_code == 200
-            assert persisted.json()["score"] == expected_score
-            assert persisted.json()["category"] == expected_category
-            assert persisted.json()["score_factors"] == lead["score_factors"]
+            persisted_lead = response_data(persisted)
+            assert persisted_lead["score"] == expected_score
+            assert persisted_lead["category"] == expected_category
+            assert persisted_lead["score_factors"] == lead["score_factors"]
 
             if expected_category == "Hot":
                 hot_lead_ids.append(lead["id"])
 
-        notifications = client.get("/notifications")
+        notifications = client.get("/api/v1/notifications")
         assert notifications.status_code == 200
-        assert [notification["lead_id"] for notification in notifications.json()] == list(
+        notification_data = response_data(notifications)
+        assert [notification["lead_id"] for notification in notification_data] == list(
             reversed(hot_lead_ids)
         )
         assert all(
             notification["type"] == "high_priority_lead"
-            for notification in notifications.json()
+            for notification in notification_data
         )
 
 
 def test_consent_is_required_and_score_updates_after_lead_changes(monkeypatch) -> None:
     with make_client(monkeypatch) as client:
         response = client.post(
-            "/leads",
+            "/api/v1/leads",
             json={
                 "customer": {"name": "Jordan Lee"},
                 "source": "chat",
@@ -255,33 +425,35 @@ def test_consent_is_required_and_score_updates_after_lead_changes(monkeypatch) -
                 "timeline": "Next month",
             },
         )
-        lead = response.json()
+        lead = response_data(response)
         assert lead["score"] == 60
         assert lead["status"] == "new"
-        assert client.get("/notifications").json() == []
+        assert response_data(client.get("/api/v1/notifications")) == []
 
-        updated = client.patch(f"/leads/{lead['id']}", json={"consent": True})
+        updated = client.patch(f"/api/v1/leads/{lead['id']}", json={"consent": True})
         assert updated.status_code == 200
-        assert updated.json()["status"] == "new"
-        assert client.get("/notifications").json() == []
+        assert response_data(updated)["status"] == "new"
+        assert response_data(client.get("/api/v1/notifications")) == []
 
         updated = client.patch(
-            f"/leads/{lead['id']}", json={"purchase_intent": "Interested"}
+            f"/api/v1/leads/{lead['id']}", json={"purchase_intent": "Interested"}
         )
         assert updated.status_code == 200
-        assert updated.json()["score"] == 80
-        assert updated.json()["status"] == "qualified"
-        assert len(client.get("/notifications").json()) == 1
+        assert response_data(updated)["score"] == 80
+        assert response_data(updated)["status"] == "qualified"
+        assert len(response_data(client.get("/api/v1/notifications"))) == 1
 
-        updated_again = client.patch(f"/leads/{lead['id']}", json={"message": "Follow-up"})
+        updated_again = client.patch(
+            f"/api/v1/leads/{lead['id']}", json={"message": "Follow-up"}
+        )
         assert updated_again.status_code == 200
-        assert len(client.get("/notifications").json()) == 1
+        assert len(response_data(client.get("/api/v1/notifications"))) == 1
 
 
 def test_score_threshold_qualifies_on_update(monkeypatch) -> None:
     with make_client(monkeypatch) as client:
         response = client.post(
-            "/leads",
+            "/api/v1/leads",
             json={
                 "customer": {"name": "Taylor Kim"},
                 "source": "website_form",
@@ -291,37 +463,39 @@ def test_score_threshold_qualifies_on_update(monkeypatch) -> None:
                 "timeline": "This quarter",
             },
         )
-        lead = response.json()
+        lead = response_data(response)
         assert lead["score"] == 60
         assert lead["category"] == "Warm"
         assert lead["status"] == "new"
 
-        updated = client.patch(f"/leads/{lead['id']}", json={"purchase_intent": "High"})
+        updated = client.patch(
+            f"/api/v1/leads/{lead['id']}", json={"purchase_intent": "High"}
+        )
         assert updated.status_code == 200
-        assert updated.json()["score"] == 80
-        assert updated.json()["category"] == "Hot"
-        assert updated.json()["status"] == "qualified"
-        assert len(client.get("/notifications").json()) == 1
+        assert response_data(updated)["score"] == 80
+        assert response_data(updated)["category"] == "Hot"
+        assert response_data(updated)["status"] == "qualified"
+        assert len(response_data(client.get("/api/v1/notifications"))) == 1
 
 
 def test_score_categories_and_contact_validation(monkeypatch) -> None:
     with make_client(monkeypatch) as client:
         response = client.post(
-            "/leads",
+            "/api/v1/leads",
             json={
                 "customer": {"name": "Morgan"},
                 "source": "website_form",
                 "consent": True,
             },
         )
-        lead = response.json()
+        lead = response_data(response)
         assert lead["score"] == 0
         assert lead["category"] == "Disqualified"
         assert lead["status"] == "disqualified"
-        assert client.get("/notifications").json() == []
+        assert response_data(client.get("/api/v1/notifications")) == []
 
         response = client.post(
-            "/leads",
+            "/api/v1/leads",
             json={
                 "customer": {"name": "Casey", "email": "not-an-email"},
                 "source": "website_form",
@@ -332,19 +506,19 @@ def test_score_categories_and_contact_validation(monkeypatch) -> None:
                 "purchase_intent": "Ready",
             },
         )
-        lead = response.json()
+        lead = response_data(response)
         assert lead["score"] == 80
         assert lead["category"] == "Hot"
         contact = next(factor for factor in lead["score_factors"] if factor["factor"] == "valid_contact")
         assert contact["points"] == 0
         assert contact["reason"] == "No valid email or phone provided"
-        assert len(client.get("/notifications").json()) == 1
+        assert len(response_data(client.get("/api/v1/notifications"))) == 1
 
 
 def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
     with make_client(monkeypatch) as client:
         response = client.post(
-            "/leads",
+            "/api/v1/leads",
             json={
                 "customer": {"name": "Riley", "phone": "+1 (415) 555-0132"},
                 "source": "website_form",
@@ -354,12 +528,12 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
                 "timeline": "Next month",
             },
         )
-        warm_lead = response.json()
+        warm_lead = response_data(response)
         assert warm_lead["score"] == 80
         assert warm_lead["category"] == "Hot"
 
         nurture_response = client.post(
-            "/leads",
+            "/api/v1/leads",
             json={
                 "customer": {"name": "Sam"},
                 "source": "website_form",
@@ -368,12 +542,12 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
                 "budget": "$3k",
             },
         )
-        nurture_lead = nurture_response.json()
+        nurture_lead = response_data(nurture_response)
         assert nurture_lead["score"] == 40
         assert nurture_lead["category"] == "Nurture"
 
         warm_response = client.post(
-            "/leads",
+            "/api/v1/leads",
             json={
                 "customer": {"name": "Jamie", "phone": "4155550132"},
                 "source": "website_form",
@@ -382,8 +556,8 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
                 "budget": "$3k",
             },
         )
-        warm_lead = warm_response.json()
+        warm_lead = response_data(warm_response)
         assert warm_lead["score"] == 60
         assert warm_lead["category"] == "Warm"
-        assert len(client.get("/notifications").json()) == 1
+        assert len(response_data(client.get("/api/v1/notifications"))) == 1
 
