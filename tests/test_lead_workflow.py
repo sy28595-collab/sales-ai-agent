@@ -79,6 +79,29 @@ def test_save_lead_score_rejects_incomplete_factors(
         assert lead.score_factors == [previous_factor]
 
 
+def test_duplicate_lead_reuses_customer_and_is_not_qualified(monkeypatch) -> None:
+    with make_client(monkeypatch) as client:
+        payload = {
+            "customer": {"name": "Duplicate Contact", "email": "duplicate@example.com"},
+            "source": "website_form",
+            "consent": True,
+            "service_requirement": "CRM integration",
+            "budget": "$5k",
+        }
+        first = client.post("/leads", json=payload)
+        duplicate = client.post("/leads", json={**payload, "source": "chat"})
+
+        assert first.status_code == 201
+        assert duplicate.status_code == 201
+        first_lead = first.json()
+        duplicate_lead = duplicate.json()
+        assert duplicate_lead["customer"]["id"] == first_lead["customer"]["id"]
+        assert duplicate_lead["is_duplicate"] is True
+        assert duplicate_lead["duplicate_of_id"] == first_lead["id"]
+        assert duplicate_lead["category"] == "Warm"
+        assert duplicate_lead["status"] == "new"
+
+
 def test_qualified_lead_is_scored_and_notified(monkeypatch) -> None:
     with make_client(monkeypatch) as client:
         response = client.post(
@@ -89,7 +112,7 @@ def test_qualified_lead_is_scored_and_notified(monkeypatch) -> None:
                     "company": "Northwind",
                     "email": "avery@example.com",
                 },
-                "source": "website",
+                "source": "website_form",
                 "consent": True,
                 "service_requirement": "Sales automation",
                 "budget": "$10k",
@@ -179,7 +202,7 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
                     "name": label,
                     "email": "complete@example.com" if label == "all factors" else None,
                 },
-                "source": "test",
+                "source": "manual",
                 "consent": True,
                 **signals,
             }
@@ -225,7 +248,7 @@ def test_consent_is_required_and_score_updates_after_lead_changes(monkeypatch) -
             "/leads",
             json={
                 "customer": {"name": "Jordan Lee"},
-                "source": "referral",
+                "source": "chat",
                 "consent": False,
                 "service_requirement": "Lead management",
                 "budget": "$5k",
@@ -261,7 +284,7 @@ def test_score_threshold_qualifies_on_update(monkeypatch) -> None:
             "/leads",
             json={
                 "customer": {"name": "Taylor Kim"},
-                "source": "website",
+                "source": "website_form",
                 "consent": True,
                 "service_requirement": "CRM integration",
                 "budget": "$8k",
@@ -287,7 +310,7 @@ def test_score_categories_and_contact_validation(monkeypatch) -> None:
             "/leads",
             json={
                 "customer": {"name": "Morgan"},
-                "source": "website",
+                "source": "website_form",
                 "consent": True,
             },
         )
@@ -301,7 +324,7 @@ def test_score_categories_and_contact_validation(monkeypatch) -> None:
             "/leads",
             json={
                 "customer": {"name": "Casey", "email": "not-an-email"},
-                "source": "website",
+                "source": "website_form",
                 "consent": True,
                 "service_requirement": "CRM setup",
                 "budget": "$5k",
@@ -324,7 +347,7 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
             "/leads",
             json={
                 "customer": {"name": "Riley", "phone": "+1 (415) 555-0132"},
-                "source": "website",
+                "source": "website_form",
                 "consent": True,
                 "service_requirement": "Consulting",
                 "budget": "$3k",
@@ -339,7 +362,7 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
             "/leads",
             json={
                 "customer": {"name": "Sam"},
-                "source": "website",
+                "source": "website_form",
                 "consent": True,
                 "service_requirement": "Consulting",
                 "budget": "$3k",
@@ -353,7 +376,7 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
             "/leads",
             json={
                 "customer": {"name": "Jamie", "phone": "4155550132"},
-                "source": "website",
+                "source": "website_form",
                 "consent": True,
                 "service_requirement": "Consulting",
                 "budget": "$3k",

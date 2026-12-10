@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -13,7 +14,7 @@ class CustomerCreate(BaseModel):
 
 class LeadCreate(BaseModel):
     customer: CustomerCreate
-    source: str = Field(min_length=1, max_length=30)
+    source: Literal["website_form", "chat", "manual"]
     consent: bool
     service_requirement: str | None = None
     budget: str | None = Field(default=None, max_length=100)
@@ -67,6 +68,8 @@ class LeadRead(BaseModel):
     scoring_version: str | None
     status: str
     pipeline_stage: str
+    is_duplicate: bool
+    duplicate_of_id: int | None
     score_factors: list[ScoreFactorRead]
     created_at: datetime
     updated_at: datetime

@@ -3,9 +3,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from backend.database import get_db
-from backend.models.customer import Customer
 from backend.models.lead import Lead
 from backend.schemas import LeadCreate, LeadRead, LeadUpdate
+from backend.services import lead_management
 from backend.services.lead_scoring import apply_score, calculate_score
 
 router = APIRouter(prefix="/leads", tags=["leads"])
@@ -13,11 +13,9 @@ router = APIRouter(prefix="/leads", tags=["leads"])
 
 @router.post("", response_model=LeadRead, status_code=status.HTTP_201_CREATED)
 def create_lead(payload: LeadCreate, db: Session = Depends(get_db)) -> Lead:
-    customer = Customer(**payload.customer.model_dump())
-    lead_data = payload.model_dump(exclude={"customer"})
-    lead = Lead(customer=customer, **lead_data)
-    db.add(lead)
-    db.flush()
+    lead_data = payload.customer.model_dump()
+    lead_data.update(payload.model_dump(exclude={"customer"}))
+    lead = lead_management.create_lead(db, lead_data)
     apply_score(db, lead, calculate_score(lead))
     db.commit()
     db.refresh(lead)
