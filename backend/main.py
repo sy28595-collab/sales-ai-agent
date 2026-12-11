@@ -14,7 +14,8 @@ from backend.database import init_db
 from backend.routes.crm import router as crm_router
 from backend.routers import chat, leads, notifications
 from backend.schemas import APIResponse
-
+from dotenv import load_dotenv
+load_dotenv()
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
 logger = logging.getLogger(__name__)
 
