@@ -443,18 +443,19 @@ def find_matching_customer(db: Session, email: str | None = None, phone: str | N
     """
     return _customer_by_email(db, email) or _customer_by_phone(db, phone)
 
-
 def find_duplicate_lead(
     db: Session,
     email: str | None = None,
     phone: str | None = None,
+    service_requirement: str | None = None,
     within_days: int = DUPLICATE_WINDOW_DAYS,
 ) -> Lead | None:
     """
     Duplicate matching rule for leads:
     a lead is a duplicate when a customer with the same email OR the same phone
     already has an *open* lead (not closed / converted / disqualified)
-    created in the last `within_days` days.
+    created in the last `within_days` days. When a service requirement is given,
+    only leads with the same requirement are considered.
 
     Returns the original lead (not one that is itself a duplicate) when there is one,
     so duplicates all point to the same first enquiry instead of forming a chain.
@@ -464,14 +465,20 @@ def find_duplicate_lead(
     }
     if not customer_ids:
         return None
+
     since = _now() - timedelta(days=within_days)
+
+    filters = [
+        Lead.customer_id.in_(customer_ids),
+        Lead.created_at >= since,
+        Lead.status.not_in(FINISHED_STATUSES),
+    ]
+    if service_requirement is not None:
+        filters.append(Lead.service_requirement == service_requirement)
+
     return db.scalar(
         select(Lead)
-        .where(
-            Lead.customer_id.in_(customer_ids),
-            Lead.created_at >= since,
-            Lead.status.not_in(FINISHED_STATUSES),
-        )
+        .where(*filters)
         .order_by(Lead.is_duplicate.asc(), Lead.created_at.desc(), Lead.id.desc())
     )
 
@@ -537,7 +544,12 @@ def create_lead(db: Session, data: dict, created_by: str = "system") -> Lead:
     missing_fields = _to_list(data.get("missing_fields"))
 
     with _write_lock:
-        duplicate_of = find_duplicate_lead(db, email=contact["email"], phone=contact["phone"])
+        duplicate_of = find_duplicate_lead(
+            db,
+            email=contact["email"],
+            phone=contact["phone"],
+            service_requirement=fields["service_requirement"],
+        )
         customer = get_or_create_customer(db, data)
 
         lead = Lead(
@@ -630,7 +642,9 @@ def list_leads(
     if status:
         query = query.where(Lead.status == status)
     if category:
-        query = query.where(Lead.category == category)
+        query = query.where(
+        func.lower(Lead.category) == category.strip().lower()
+    )
     if source:
         query = query.where(Lead.source == source)
     if pipeline_stage:
@@ -891,26 +905,27 @@ def save_lead_score(
             reason=_clean_text(f.get("reason"), "reason"), ruleset_version=ruleset_version,
         ))
 
-    lead = _get_lead_or_raise(db, lead_id)
+    with _write_lock:
+        lead = _get_lead_or_raise(db, lead_id)
 
-    lead.score_factors.clear()
-    lead.score_factors.extend(rows)
+        lead.score_factors.clear()
+        lead.score_factors.extend(rows)
 
-    new_value = f"{total_score} ({category})"
-    if lead.score_overridden:
-        _log_history(
-            db, lead, "rescored_while_overridden", "score", f"{lead.score} ({lead.category})",
-            new_value, changed_by, f"ruleset {ruleset_version}; manual override kept",
-        )
-    else:
-        old_value = f"{lead.score} ({lead.category})" if lead.score is not None else None
-        lead.score = total_score
-        lead.category = category
-        _log_history(db, lead, "scored", "score", old_value, new_value, changed_by, f"ruleset {ruleset_version}")
-    lead.scoring_version = ruleset_version
+        new_value = f"{total_score} ({category})"
+        if lead.score_overridden:
+            _log_history(
+                db, lead, "rescored_while_overridden", "score", f"{lead.score} ({lead.category})",
+                new_value, changed_by, f"ruleset {ruleset_version}; manual override kept",
+            )
+        else:
+            old_value = f"{lead.score} ({lead.category})" if lead.score is not None else None
+            lead.score = total_score
+            lead.category = category
+            _log_history(db, lead, "scored", "score", old_value, new_value, changed_by, f"ruleset {ruleset_version}")
+        lead.scoring_version = ruleset_version
 
-    db.commit()
-    db.refresh(lead)
+        db.commit()
+        db.refresh(lead)
     return lead
 
 
@@ -1002,12 +1017,13 @@ def add_message(db: Session, session_id: str, role: str, content: str) -> Messag
     content = _clean_text(content, "chat message")
     if not content:
         raise ValueError("Message content is required")
-    conversation = get_or_create_conversation(db, session_id)
-    message = Message(conversation_id=conversation.id, role=role, content=content)
-    db.add(message)
-    conversation.updated_at = _now()
-    db.commit()
-    db.refresh(message)
+    with _write_lock:
+        conversation = get_or_create_conversation(db, session_id)
+        message = Message(conversation_id=conversation.id, role=role, content=content)
+        db.add(message)
+        conversation.updated_at = _now()
+        db.commit()
+        db.refresh(message)
     return message
 
 
@@ -1145,16 +1161,48 @@ def leads_over_time(db: Session, days: int = 30) -> list[dict]:
 
 
 def get_dashboard_summary(db: Session) -> dict:
-    """Headline numbers for the top of the admin dashboard."""
+    """Return dashboard headline numbers and full CRM reports."""
+
     now = _now()
     start_of_today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     week_ago = now - timedelta(days=7)
 
     def count(*conditions) -> int:
-        return db.scalar(select(func.count(Lead.id)).where(*conditions)) or 0
+        return db.scalar(
+            select(func.count(Lead.id)).where(*conditions)
+        ) or 0
 
-    average = db.scalar(select(func.avg(Lead.score)).where(Lead.score.is_not(None)))
+    # Existing dashboard summary
+    average = db.scalar(
+        select(func.avg(Lead.score)).where(Lead.score.is_not(None))
+    )
+
+    # Reports: exclude duplicate leads
+    eligible = Lead.is_duplicate.is_(False)
+
+    by_status = count_leads_by(
+        db, "status", include_duplicates=False
+    )
+    by_category = count_leads_by(
+        db, "category", include_duplicates=False
+    )
+    by_source = count_leads_by(
+        db, "source", include_duplicates=False
+    )
+    by_pipeline_stage = count_leads_by(
+        db, "pipeline_stage", include_duplicates=False
+    )
+
+    total_eligible = sum(by_status.values())
+    converted_leads = by_status.get("converted", 0)
+
+    conversion_rate = (
+        round(converted_leads / total_eligible * 100, 2)
+        if total_eligible else 0
+    )
+
     return {
+        # Existing summary fields
         "total_leads": count(),
         "new_today": count(Lead.created_at >= start_of_today),
         "new_this_week": count(Lead.created_at >= week_ago),
@@ -1162,8 +1210,54 @@ def get_dashboard_summary(db: Session) -> dict:
         "unassigned_leads": count(Lead.assigned_to.is_(None)),
         "duplicate_leads": count(Lead.is_duplicate.is_(True)),
         "average_score": round(float(average), 1) if average is not None else None,
-        "by_category": count_leads_by(db, "category"),
-        "by_source": count_leads_by(db, "source"),
-        "by_pipeline_stage": count_leads_by(db, "pipeline_stage"),
         "unread_notifications": count_unread_notifications(db),
+
+        # Full-dataset report fields
+        "eligible_leads": total_eligible,
+        "converted_leads": converted_leads,
+        "conversion_rate": conversion_rate,
+        "by_category": by_category,
+        "by_status": by_status,
+        "by_source": by_source,
+        "by_pipeline_stage": by_pipeline_stage,
+    }
+
+
+
+def get_dashboard_reports(db: Session) -> dict:
+    """Return CRM reports aggregated across all non-duplicate leads."""
+
+    by_status = count_leads_by(
+        db, "status", include_duplicates=False
+    )
+
+    by_category = count_leads_by(
+        db, "category", include_duplicates=False
+    )
+
+    by_source = count_leads_by(
+        db, "source", include_duplicates=False
+    )
+
+    by_pipeline_stage = count_leads_by(
+        db, "pipeline_stage", include_duplicates=False
+    )
+
+    total_eligible = sum(by_status.values())
+    converted_leads = by_status.get("converted", 0)
+
+    conversion_rate = (
+        round((converted_leads / total_eligible) * 100, 2)
+        if total_eligible else 0
+    )
+
+    return {
+        "total_leads": total_eligible,
+        "eligible_leads": total_eligible,
+        "converted_leads": converted_leads,
+        "conversion_rate": conversion_rate,
+        "by_category": by_category,
+        "by_status": by_status,
+        "by_source": by_source,
+        "by_pipeline_stage": by_pipeline_stage,
     }

@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales AI Agent - CRM Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="dashboard-container">
+
+        <aside class="sidebar">
+            <h2>SalesAI CRM</h2>
+
+            <nav>
+                <a href="#" class="nav-link active" data-page="dashboard">Dashboard</a>
+                <a href="#" class="nav-link" data-page="leads">Leads</a>
+                <a href="#" class="nav-link" data-page="reports">Reports</a>
+                <a href="#" class="nav-link" data-page="settings">Settings</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+
+            <header id="pageHeader">
+                <h1>CRM Dashboard</h1>
+                <p>Manage and monitor your sales leads</p>
+            </header>
+
+            <!-- Dashboard Statistics -->
+            <section id="dashboardStats">
+                <h2>Overview</h2>
+
+                <div class="cards">
+                    <div class="card">
+                        <h3>Total Leads</h3>
+                        <p id="totalLeads">0</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>New Leads</h3>
+                        <p id="newLeads">0</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Qualified Leads</h3>
+                        <p id="qualifiedLeads">0</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Converted Leads</h3>
+                        <p id="convertedLeads">0</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Lead Listing -->
+            <section id="leadsSection" style="display:none;">
+                <h2>Lead Management</h2>
+
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="Search leads..."
+                >
+
+
+<div class="filters">
+    <select id="statusFilter">
+        <option value="">All Statuses</option>
+        <option value="new">New</option>
+        <option value="qualified">Qualified</option>
+        <option value="converted">Converted</option>
+    </select>
+
+    
+    <select id="categoryFilter">
+        <option value="">All Categories</option>
+        <option value="hot">Hot</option>
+        <option value="warm">Warm</option>
+        <option value="nurture">Nurture</option>
+        <option value="disqualified">Disqualified</option>
+    </select>
+
+    <select id="sourceFilter">
+        <option value="">All Sources</option>
+        <option value="website_form">Website</option>
+        <option value="chat">Chat</option>
+        <option value="manual">Manual</option>
+    </select>
+
+</div>
+
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Customer Name</th>
+                                <th>Company</th>
+                                <th>Source</th>
+                                <th>Status</th>
+                                <th>Category</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="leadTableBody">
+                            <tr>
+                                <td colspan="5">Loading leads...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Reports -->
+            <section id="reportsSection" style="display:none;">
+                <h2>CRM Reports</h2>
+
+                <div class="cards">
+                    <div class="card">
+                        <h3>Total Leads</h3>
+                        <p id="reportTotal">0</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Conversion Rate</h3>
+                        <p id="conversionRate">0%</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>Lead Sources</h3>
+                        <p id="sourceCount">0</p>
+                    </div>
+                </div>
+
+                <div class="report-container">
+                    <h3>Source-wise Report</h3>
+                    <div id="sourceReport"></div>
+
+                    <h3>Category-wise Report</h3>
+                    <div id="categoryReport"></div>
+
+                    <h3>Pipeline Report</h3>
+                    <div id="pipelineReport"></div>
+                </div>
+            </section>
+
+            <!-- Settings -->
+            <section id="settingsSection" style="display:none;">
+                <h2>Settings</h2>
+                <p>Dashboard settings will be available here.</p>
+            </section>
+
+        </main>
+    </div>
+
+
+    <script src="config.js"></script>
+    <script src="js/script.js"></script>
+
+</body>
+</html>

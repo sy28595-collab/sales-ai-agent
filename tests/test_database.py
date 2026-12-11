@@ -112,6 +112,15 @@ def test_duplicate_by_phone_last_10_digits(db):
     assert second.customer.name == "Test Customer"
 
 
+def test_different_service_requirement_is_not_a_duplicate(db):
+    first = lm.create_lead(db, {"email": "services@test.com", "service_requirement": "Website"})
+    second = lm.create_lead(db, {"email": "services@test.com", "service_requirement": "Mobile app"})
+    assert second.is_duplicate is False
+    same_service = lm.create_lead(db, {"email": "services@test.com", "service_requirement": "Website"})
+    assert same_service.is_duplicate is True
+    assert same_service.duplicate_of_id == first.id
+
+
 def test_existing_customer_missing_fields_are_filled(db):
     first = lm.create_lead(db, {"email": "x@y.com"})
     lm.create_lead(db, {"email": "x@y.com", "company": "New Co"})
