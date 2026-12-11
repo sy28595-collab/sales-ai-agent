@@ -89,3 +89,5 @@ class Notification(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     lead = relationship("Lead", back_populates="notifications")
+
+

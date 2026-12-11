@@ -1,30 +1,45 @@
-const API_URL = "http://127.0.0.1:8000/api/crm/leads";
+const API_URL = "http://127.0.0.1:8000/api/v1/leads";
+
+// Load dashboard data
 
 // Load dashboard data
 async function loadDashboard() {
     try {
-        const response = await fetch(API_URL);
+        const summaryURL = API_URL.replace(
+            /\/leads$/,
+            "/dashboard/summary"
+        );
 
-        if (!response.ok) {
-            throw new Error("Unable to fetch leads");
+        const [leadsResponse, summaryResponse] = await Promise.all([
+            fetch(API_URL),
+            fetch(summaryURL)
+        ]);
+
+        if (!leadsResponse.ok || !summaryResponse.ok) {
+            throw new Error("Unable to fetch dashboard data");
         }
 
-        const data = await response.json();
-        console.log("API Total:", data.total);
-        console.log("Leads received:", data.leads);
-        console.log("Actual count:", data.leads.length);
-        console.log("Leads Array Length:", data.leads.length);
+        const data = await leadsResponse.json();
+        const summary = await summaryResponse.json();
 
-        displayLeads(data.leads);
-        updateStatistics(data.leads, data.total);
-        updateReports(data.leads);
+        const uniqueLeads = data.leads.filter(
+            lead => !lead.is_duplicate
+        );
+
+        displayLeads(uniqueLeads);
+        updateStatistics(uniqueLeads, data.total);
+
+        // Reports use full-dataset backend summary
+        updateReports(summary);
 
     } catch (error) {
         console.error("Dashboard error:", error);
+
         document.getElementById("leadTableBody").innerHTML =
-            `<tr><td colspan="5">Unable to load leads. Check backend connection.</td></tr>`;
+            '<tr><td colspan="5">Unable to load dashboard data. Check backend connection.</td></tr>';
     }
 }
+
 
 // Display leads in table
 function displayLeads(leads) {
@@ -61,7 +76,7 @@ function displayLeads(leads) {
 
 // Update dashboard statistics
 function updateStatistics(leads, total) {
-    document.getElementById("totalLeads").textContent = leads.length;;
+    document.getElementById("totalLeads").textContent = total;
 
     document.getElementById("newLeads").textContent =
         leads.filter(lead =>
@@ -69,9 +84,9 @@ function updateStatistics(leads, total) {
         ).length;
 
     document.getElementById("qualifiedLeads").textContent =
-        leads.filter(lead =>
-            (lead.category || "").toLowerCase() === "qualified"
-        ).length;
+    leads.filter(lead =>
+        (lead.status || "").toLowerCase() === "qualified"
+    ).length;
 
     document.getElementById("convertedLeads").textContent =
         leads.filter(lead =>
@@ -80,26 +95,45 @@ function updateStatistics(leads, total) {
 }
 
 // Search leads
+
 async function searchLeads() {
-    const searchValue =
-        document.getElementById("searchInput").value;
+    const searchValue = document.getElementById("searchInput").value;
+    const status = document.getElementById("statusFilter").value;
+    const category = document.getElementById("categoryFilter").value;
+    const source = document.getElementById("sourceFilter").value;
 
     try {
-        const response = await fetch(
-            `${API_URL}?search=${encodeURIComponent(searchValue)}`
-        );
+        const params = new URLSearchParams();
+
+        if (searchValue) params.append("search", searchValue);
+        if (status) params.append("status", status);
+        if (category) params.append("category", category);
+        if (source) params.append("source", source);
+
+        const response = await fetch(`${API_URL}?${params.toString()}`);
 
         if (!response.ok) {
-            throw new Error("Search failed");
+            throw new Error("Filter request failed");
         }
 
         const data = await response.json();
-        displayLeads(data.leads);
 
-    } catch (error) {
-        console.error("Search error:", error);
-    }
+        const uniqueResults = data.leads.filter(
+            lead => !lead.is_duplicate
+        );
+
+        displayLeads(uniqueResults);
+        updateStatistics(uniqueResults, data.total);
+        updateReports(uniqueResults);
+
+        } catch (error) {
+    console.error("Search/filter error:", error);
+
+    document.getElementById("leadTableBody").innerHTML =
+        '<tr><td colspan="5">Unable to load leads. Please try again.</td></tr>';
 }
+}
+
 
 // Initialize dashboard
 document.addEventListener("DOMContentLoaded", () => {
@@ -107,22 +141,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("searchInput")
         .addEventListener("input", searchLeads);
+        document.getElementById("statusFilter")
+    .addEventListener("change", searchLeads);
+
+document.getElementById("categoryFilter")
+    .addEventListener("change", searchLeads);
+
+document.getElementById("sourceFilter")
+    .addEventListener("change", searchLeads);
 });
 
-// Reports functionality
-function updateReports(leads) {
 
-    // Count leads by field
-    function countBy(field) {
-        const counts = {};
+// Reports functionality - uses full backend summary
+function updateReports(summary) {
 
-        leads.forEach(lead => {
-            const value = lead[field] || "Uncategorized";
-            counts[value] = (counts[value] || 0) + 1;
-        });
+    // Total eligible leads (duplicates excluded)
+    document.getElementById("reportTotal").textContent =
+        summary.eligible_leads ?? 0;
 
-        return counts;
-    }
+    // Conversion rate calculated by backend
+    document.getElementById("conversionRate").textContent =
+        `${summary.conversion_rate ?? 0}%`;
+
+    // Unique lead sources
+    const sources = summary.by_source || {};
+
+    document.getElementById("sourceCount").textContent =
+        Object.keys(sources).length;
 
     // Display report counts
     function displayCounts(elementId, counts) {
@@ -132,6 +177,13 @@ function updateReports(leads) {
 
         container.innerHTML = "";
 
+        if (Object.keys(counts).length === 0) {
+            const p = document.createElement("p");
+            p.textContent = "No data available";
+            container.appendChild(p);
+            return;
+        }
+
         Object.entries(counts).forEach(([name, count]) => {
             const p = document.createElement("p");
             p.textContent = `${name}: ${count}`;
@@ -139,49 +191,13 @@ function updateReports(leads) {
         });
     }
 
-    // Total leads
-    document.getElementById("reportTotal").textContent = leads.length;
-
-    // Converted leads
-    const converted = leads.filter(lead =>
-        (lead.status || "").toLowerCase() === "converted"
-    ).length;
-
-    // Conversion rate
-    const conversionRate = leads.length
-        ? ((converted / leads.length) * 100).toFixed(1)
-        : 0;
-
-    document.getElementById("conversionRate").textContent =
-        `${conversionRate}%`;
-
-    // Unique lead sources
-    const sources = new Set(
-        leads.map(lead => lead.source).filter(Boolean)
-    );
-
-    // Display unique lead sources
-document.getElementById("sourceCount").textContent = sources.size;
-
-// Display source-wise report
-displayCounts("sourceReport", countBy("source"));
-
-// Display category-wise report
-displayCounts("categoryReport", countBy("category"));
-
-// Display pipeline-wise report
-displayCounts("pipelineReport", countBy("pipeline_stage"));
-
+    displayCounts("sourceReport", summary.by_source || {});
+    displayCounts("categoryReport", summary.by_category || {});
+    displayCounts("pipelineReport", summary.by_pipeline_stage || {});
 }
 
-    document.getElementById("sourceCount").textContent =
-        sources.size;
 
-    // Detailed reports
-    displayCounts("sourceReport", countBy("source"));
-    displayCounts("categoryReport", countBy("category"));
-    displayCounts("pipelineReport", countBy("pipeline_stage"));
-}
+   
 // Sidebar navigation
 document.querySelectorAll(".nav-link").forEach(link => {
     link.addEventListener("click", function(event) {

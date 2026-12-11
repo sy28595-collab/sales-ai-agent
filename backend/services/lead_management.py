@@ -642,7 +642,9 @@ def list_leads(
     if status:
         query = query.where(Lead.status == status)
     if category:
-        query = query.where(Lead.category == category)
+        query = query.where(
+        func.lower(Lead.category) == category.strip().lower()
+    )
     if source:
         query = query.where(Lead.source == source)
     if pipeline_stage:
@@ -1159,16 +1161,48 @@ def leads_over_time(db: Session, days: int = 30) -> list[dict]:
 
 
 def get_dashboard_summary(db: Session) -> dict:
-    """Headline numbers for the top of the admin dashboard."""
+    """Return dashboard headline numbers and full CRM reports."""
+
     now = _now()
     start_of_today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     week_ago = now - timedelta(days=7)
 
     def count(*conditions) -> int:
-        return db.scalar(select(func.count(Lead.id)).where(*conditions)) or 0
+        return db.scalar(
+            select(func.count(Lead.id)).where(*conditions)
+        ) or 0
 
-    average = db.scalar(select(func.avg(Lead.score)).where(Lead.score.is_not(None)))
+    # Existing dashboard summary
+    average = db.scalar(
+        select(func.avg(Lead.score)).where(Lead.score.is_not(None))
+    )
+
+    # Reports: exclude duplicate leads
+    eligible = Lead.is_duplicate.is_(False)
+
+    by_status = count_leads_by(
+        db, "status", include_duplicates=False
+    )
+    by_category = count_leads_by(
+        db, "category", include_duplicates=False
+    )
+    by_source = count_leads_by(
+        db, "source", include_duplicates=False
+    )
+    by_pipeline_stage = count_leads_by(
+        db, "pipeline_stage", include_duplicates=False
+    )
+
+    total_eligible = sum(by_status.values())
+    converted_leads = by_status.get("converted", 0)
+
+    conversion_rate = (
+        round(converted_leads / total_eligible * 100, 2)
+        if total_eligible else 0
+    )
+
     return {
+        # Existing summary fields
         "total_leads": count(),
         "new_today": count(Lead.created_at >= start_of_today),
         "new_this_week": count(Lead.created_at >= week_ago),
@@ -1176,8 +1210,54 @@ def get_dashboard_summary(db: Session) -> dict:
         "unassigned_leads": count(Lead.assigned_to.is_(None)),
         "duplicate_leads": count(Lead.is_duplicate.is_(True)),
         "average_score": round(float(average), 1) if average is not None else None,
-        "by_category": count_leads_by(db, "category"),
-        "by_source": count_leads_by(db, "source"),
-        "by_pipeline_stage": count_leads_by(db, "pipeline_stage"),
         "unread_notifications": count_unread_notifications(db),
+
+        # Full-dataset report fields
+        "eligible_leads": total_eligible,
+        "converted_leads": converted_leads,
+        "conversion_rate": conversion_rate,
+        "by_category": by_category,
+        "by_status": by_status,
+        "by_source": by_source,
+        "by_pipeline_stage": by_pipeline_stage,
+    }
+
+
+
+def get_dashboard_reports(db: Session) -> dict:
+    """Return CRM reports aggregated across all non-duplicate leads."""
+
+    by_status = count_leads_by(
+        db, "status", include_duplicates=False
+    )
+
+    by_category = count_leads_by(
+        db, "category", include_duplicates=False
+    )
+
+    by_source = count_leads_by(
+        db, "source", include_duplicates=False
+    )
+
+    by_pipeline_stage = count_leads_by(
+        db, "pipeline_stage", include_duplicates=False
+    )
+
+    total_eligible = sum(by_status.values())
+    converted_leads = by_status.get("converted", 0)
+
+    conversion_rate = (
+        round((converted_leads / total_eligible) * 100, 2)
+        if total_eligible else 0
+    )
+
+    return {
+        "total_leads": total_eligible,
+        "eligible_leads": total_eligible,
+        "converted_leads": converted_leads,
+        "conversion_rate": conversion_rate,
+        "by_category": by_category,
+        "by_status": by_status,
+        "by_source": by_source,
+        "by_pipeline_stage": by_pipeline_stage,
     }
