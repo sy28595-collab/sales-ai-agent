@@ -1,0 +1,44 @@
+Database module – live check on a real SQLite file (round 2)
+Date: 10 December 2026, 20:38
+
+1) Start the backend with DATABASE_URL pointing into a folder that does not exist yet
+   (like a fresh Render disk):  uvicorn backend.main:app
+   GET / -> {"message":"Sales AI Agent API is running"}
+   Folder created automatically: yes
+
+2) Tables created automatically on startup:
+   assignments         lead_history        messages          
+   conversations       lead_score_factors  notes             
+   customers           leads               notifications     
+
+3) Save synthetic data, including invalid input and 10 simultaneous submissions:
+   lead 1 saved (consent='yes' stored as True)
+   rejected, nothing saved: consent must be true or false, got 'maybe'
+   rejected, nothing saved: budget is too long (500 characters, max 100)
+   rejected, nothing saved: missing_fields must be a list of field names
+   10 simultaneous submissions from rush@example.com -> customers: 1, original: 1, duplicates: 9
+   lead 12 (same customer via chat) saved as duplicate of lead 1
+   lead 1 deleted -> lead 12 is now the original: True; chat kept: 2 messages
+
+4) Backend restarted. Data read back straight from the database file:
+   id  email             source        consent  score  category  is_duplicate  duplicate_of_id
+   --  ----------------  ------------  -------  -----  --------  ------------  ---------------
+   2   rush@example.com  website_form  0                         0                            
+   3   rush@example.com  website_form  0                         1             2              
+   4   rush@example.com  website_form  0                         1             2              
+   5   rush@example.com  website_form  0                         1             2              
+   6   rush@example.com  website_form  0                         1             2              
+   7   rush@example.com  website_form  0                         1             2              
+   ...
+
+   tbl            rows
+   -------------  ----
+   customers      2   
+   leads          11  
+   conversations  1   
+   messages       2   
+   notes          0   
+   lead_history   22  
+
+5) Foreign keys are enforced:
+   Error: stepping, FOREIGN KEY constraint failed (19)

@@ -1,0 +1,153 @@
+Database module – automated test run (round 2: hardening)
+Date: 10 December 2026, 20:38
+Branch: feature/database-hardening
+Python 3.13.1, SQLAlchemy 2.1.10
+
+============================= test session starts ==============================
+platform darwin -- Python 3.13.1, pytest-9.2.0, pluggy-1.7.0 -- .venv/bin/python
+rootdir: .
+plugins: cov-7.1.0, anyio-4.16.0
+collecting ... collected 122 items
+
+tests/test_database.py::test_all_tables_created PASSED                   [  0%]
+tests/test_database.py::test_app_startup_creates_file_database PASSED    [  1%]
+tests/test_database.py::test_normalize_email_and_phone PASSED            [  2%]
+tests/test_database.py::test_create_lead_creates_customer_and_history PASSED [  3%]
+tests/test_database.py::test_create_lead_rejects_unknown_source PASSED   [  4%]
+tests/test_database.py::test_duplicate_by_email PASSED                   [  4%]
+tests/test_database.py::test_duplicate_by_phone_last_10_digits PASSED    [  5%]
+tests/test_database.py::test_existing_customer_missing_fields_are_filled PASSED [  6%]
+tests/test_database.py::test_not_duplicate_when_previous_lead_closed PASSED [  7%]
+tests/test_database.py::test_not_duplicate_after_window PASSED           [  8%]
+tests/test_database.py::test_different_customers_not_duplicates PASSED   [  9%]
+tests/test_database.py::test_update_lead_details_logs_changes PASSED     [  9%]
+tests/test_database.py::test_status_stage_assign_and_notes PASSED        [ 10%]
+tests/test_database.py::test_invalid_values_rejected PASSED              [ 11%]
+tests/test_database.py::test_save_lead_score_and_rescore_replaces_factors PASSED [ 12%]
+tests/test_database.py::test_save_lead_score_validation PASSED           [ 13%]
+tests/test_database.py::test_override_requires_reason_and_survives_rescore PASSED [ 13%]
+tests/test_database.py::test_conversation_history_and_linking PASSED     [ 14%]
+tests/test_database.py::test_notifications PASSED                        [ 15%]
+tests/test_database.py::test_list_leads_filters_search_and_pagination PASSED [ 16%]
+tests/test_database.py::test_reports PASSED                              [ 17%]
+tests/test_database.py::test_serialisers_are_json_ready PASSED           [ 18%]
+tests/test_database.py::test_deleting_lead_cascades PASSED               [ 18%]
+tests/test_database_edge_cases.py::test_override_rejects_invalid_input[kwargs0] PASSED [ 19%]
+tests/test_database_edge_cases.py::test_override_rejects_invalid_input[kwargs1] PASSED [ 20%]
+tests/test_database_edge_cases.py::test_override_rejects_invalid_input[kwargs2] PASSED [ 21%]
+tests/test_database_edge_cases.py::test_override_rejects_invalid_input[kwargs3] PASSED [ 22%]
+tests/test_database_edge_cases.py::test_override_rejects_invalid_input[kwargs4] PASSED [ 22%]
+tests/test_database_edge_cases.py::test_override_category_only PASSED    [ 23%]
+tests/test_database_edge_cases.py::test_score_boundaries_and_missing_ruleset PASSED [ 24%]
+tests/test_database_edge_cases.py::test_assign_requires_a_name[] PASSED  [ 25%]
+tests/test_database_edge_cases.py::test_assign_requires_a_name[   ] PASSED [ 26%]
+tests/test_database_edge_cases.py::test_assign_requires_a_name[None] PASSED [ 27%]
+tests/test_database_edge_cases.py::test_conversation_requires_session_id[] PASSED [ 27%]
+tests/test_database_edge_cases.py::test_conversation_requires_session_id[None] PASSED [ 28%]
+tests/test_database_edge_cases.py::test_invalid_conversation_status PASSED [ 29%]
+tests/test_database_edge_cases.py::test_link_conversation_to_missing_lead PASSED [ 30%]
+tests/test_database_edge_cases.py::test_same_status_twice_is_not_logged_twice PASSED [ 31%]
+tests/test_database_edge_cases.py::test_mark_missing_notification_returns_none PASSED [ 31%]
+tests/test_database_edge_cases.py::test_update_contact_details_are_normalised PASSED [ 32%]
+tests/test_database_edge_cases.py::test_update_with_nothing_new_logs_nothing PASSED [ 33%]
+tests/test_database_edge_cases.py::test_filters_status_stage_and_hide_duplicates PASSED [ 34%]
+tests/test_database_edge_cases.py::test_empty_database_reports PASSED    [ 35%]
+tests/test_database_edge_cases.py::test_unassigned_label_in_reports PASSED [ 36%]
+tests/test_database_edge_cases.py::test_unicode_and_emoji_are_stored_correctly PASSED [ 36%]
+tests/test_database_edge_cases.py::test_sql_injection_text_is_treated_as_plain_text PASSED [ 37%]
+tests/test_database_edge_cases.py::test_contact_values_without_digits_or_text PASSED [ 38%]
+tests/test_database_integrity.py::test_crud_create_read_update_delete PASSED [ 39%]
+tests/test_database_integrity.py::test_unknown_lead_raises_clear_error PASSED [ 40%]
+tests/test_database_integrity.py::test_relationships_link_correctly PASSED [ 40%]
+tests/test_database_integrity.py::test_foreign_keys_are_enforced PASSED  [ 41%]
+tests/test_database_integrity.py::test_customer_with_leads_cannot_be_deleted PASSED [ 42%]
+tests/test_database_integrity.py::test_conversation_session_id_is_unique PASSED [ 43%]
+tests/test_database_integrity.py::test_messages_keep_their_order PASSED  [ 44%]
+tests/test_database_integrity.py::test_data_persists_after_restart PASSED [ 45%]
+tests/test_database_integrity.py::test_foreign_keys_enforced_on_real_database PASSED [ 45%]
+tests/test_database_integrity.py::test_bug_consent_string_false_saved_as_false PASSED [ 46%]
+tests/test_database_integrity.py::test_bug_missing_fields_string_not_split_into_letters PASSED [ 47%]
+tests/test_database_integrity.py::test_bug_bad_score_factor_gives_clear_error PASSED [ 48%]
+tests/test_database_integrity.py::test_bug_empty_chat_message_rejected PASSED [ 49%]
+tests/test_database_integrity.py::test_bug_search_wildcards_match_literally PASSED [ 50%]
+tests/test_database_integrity.py::test_bug_dates_returned_with_utc_timezone PASSED [ 50%]
+tests/test_database_reliability.py::test_invalid_lead_saves_nothing_and_session_still_works PASSED [ 51%]
+tests/test_database_reliability.py::test_failed_update_changes_nothing PASSED [ 52%]
+tests/test_database_reliability.py::test_database_error_does_not_break_the_session PASSED [ 53%]
+tests/test_database_reliability.py::test_get_db_rolls_back_on_error PASSED [ 54%]
+tests/test_database_reliability.py::test_simultaneous_requests_are_safe PASSED [ 54%]
+tests/test_database_reliability.py::test_delete_original_lead_promotes_oldest_duplicate PASSED [ 55%]
+tests/test_database_reliability.py::test_delete_duplicate_relinks_to_original PASSED [ 56%]
+tests/test_database_reliability.py::test_delete_lead_keeps_chat_and_removes_children PASSED [ 57%]
+tests/test_database_reliability.py::test_lead_ids_are_not_reused_after_delete PASSED [ 58%]
+tests/test_database_reliability.py::test_all_duplicates_point_to_the_original PASSED [ 59%]
+tests/test_database_reliability.py::test_cannot_give_one_email_or_phone_to_two_customers PASSED [ 59%]
+tests/test_database_reliability.py::test_new_email_with_known_phone_is_recorded PASSED [ 60%]
+tests/test_database_reliability.py::test_duplicate_found_when_email_and_phone_match_different_customers PASSED [ 61%]
+tests/test_database_reliability.py::test_invalid_paging_is_rejected[kwargs0] PASSED [ 62%]
+tests/test_database_reliability.py::test_invalid_paging_is_rejected[kwargs1] PASSED [ 63%]
+tests/test_database_reliability.py::test_invalid_paging_is_rejected[kwargs2] PASSED [ 63%]
+tests/test_database_reliability.py::test_invalid_paging_is_rejected[kwargs3] PASSED [ 64%]
+tests/test_database_reliability.py::test_invalid_paging_is_rejected[kwargs4] PASSED [ 65%]
+tests/test_database_reliability.py::test_page_parameter_and_page_size_cap PASSED [ 66%]
+tests/test_database_reliability.py::test_invalid_history_and_notification_limits[0] PASSED [ 67%]
+tests/test_database_reliability.py::test_invalid_history_and_notification_limits[-1] PASSED [ 68%]
+tests/test_database_reliability.py::test_database_in_missing_folder_is_created PASSED [ 68%]
+tests/test_database_reliability.py::test_invalid_total_score_rejected[True] PASSED [ 69%]
+tests/test_database_reliability.py::test_invalid_total_score_rejected[99.9] PASSED [ 70%]
+tests/test_database_reliability.py::test_invalid_total_score_rejected[None] PASSED [ 71%]
+tests/test_database_reliability.py::test_invalid_total_score_rejected[abc] PASSED [ 72%]
+tests/test_database_reliability.py::test_invalid_total_score_rejected[101] PASSED [ 72%]
+tests/test_database_reliability.py::test_invalid_total_score_rejected[-1] PASSED [ 73%]
+tests/test_database_reliability.py::test_score_accepts_whole_numbers_in_any_form PASSED [ 74%]
+tests/test_database_reliability.py::test_invalid_factors_rejected[None] PASSED [ 75%]
+tests/test_database_reliability.py::test_invalid_factors_rejected[budget] PASSED [ 76%]
+tests/test_database_reliability.py::test_invalid_factors_rejected[factors2] PASSED [ 77%]
+tests/test_database_reliability.py::test_invalid_factors_rejected[factors3] PASSED [ 77%]
+tests/test_database_reliability.py::test_invalid_factors_rejected[factors4] PASSED [ 78%]
+tests/test_database_reliability.py::test_invalid_factors_rejected[factors5] PASSED [ 79%]
+tests/test_database_reliability.py::test_blank_text_is_stored_as_empty PASSED [ 80%]
+tests/test_database_reliability.py::test_blank_update_does_not_wipe_saved_values PASSED [ 81%]
+tests/test_database_reliability.py::test_text_is_trimmed PASSED          [ 81%]
+tests/test_database_reliability.py::test_too_long_text_rejected[budget-101] PASSED [ 82%]
+tests/test_database_reliability.py::test_too_long_text_rejected[name-151] PASSED [ 83%]
+tests/test_database_reliability.py::test_too_long_text_rejected[service_requirement-5001] PASSED [ 84%]
+tests/test_database_reliability.py::test_numbers_accepted_as_text PASSED [ 85%]
+tests/test_database_reliability.py::test_wrong_types_rejected PASSED     [ 86%]
+tests/test_database_reliability.py::test_consent_words[yes-True] PASSED  [ 86%]
+tests/test_database_reliability.py::test_consent_words[Y-True] PASSED    [ 87%]
+tests/test_database_reliability.py::test_consent_words[1-True0] PASSED   [ 88%]
+tests/test_database_reliability.py::test_consent_words[on-True] PASSED   [ 89%]
+tests/test_database_reliability.py::test_consent_words[1-True1] PASSED   [ 90%]
+tests/test_database_reliability.py::test_consent_words[n-False] PASSED   [ 90%]
+tests/test_database_reliability.py::test_consent_words[None-False0] PASSED [ 91%]
+tests/test_database_reliability.py::test_consent_words[null-False] PASSED [ 92%]
+tests/test_database_reliability.py::test_consent_words[-False] PASSED    [ 93%]
+tests/test_database_reliability.py::test_consent_words[0-False] PASSED   [ 94%]
+tests/test_database_reliability.py::test_consent_words[None-False1] PASSED [ 95%]
+tests/test_database_reliability.py::test_unknown_consent_word_rejected PASSED [ 95%]
+tests/test_database_reliability.py::test_score_override_needs_matching_category PASSED [ 96%]
+tests/test_database_reliability.py::test_new_phone_with_known_email_is_recorded PASSED [ 97%]
+tests/test_database_reliability.py::test_short_phone_does_not_match_longer_number PASSED [ 98%]
+tests/test_database_reliability.py::test_other_invalid_inputs PASSED     [ 99%]
+tests/test_database_reliability.py::test_chat_session_created_by_another_request_at_the_same_moment PASSED [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform darwin, python 3.13.1-final-0 _______________
+
+Name                                  Stmts   Miss Branch BrPart  Cover
+-----------------------------------------------------------------------
+backend/database/__init__.py              2      0      0      0   100%
+backend/database/connection.py           42      8      8      3    74%
+backend/models/__init__.py                5      0      0      0   100%
+backend/models/constants.py               7      0      0      0   100%
+backend/models/conversation.py           26      0      0      0   100%
+backend/models/crm.py                    55      0      0      0   100%
+backend/models/customer.py               20      1      0      0    95%
+backend/models/lead.py                   41      1      0      0    98%
+backend/services/lead_management.py     554      4    208      6    99%
+-----------------------------------------------------------------------
+TOTAL                                   752     14    216      9    97%
+============================= 122 passed in 4.75s ==============================
+
+Note: backend/database/connection.py is also tested in separate processes (startup, persistence, missing folder, simultaneous requests), which the coverage tool does not count.

@@ -11,6 +11,8 @@ from backend.models.customer import utcnow
 
 class Lead(Base):
     __tablename__ = "leads"
+    # Never reuse the id of a deleted lead (applies to newly created databases).
+    __table_args__ = {"sqlite_autoincrement": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), index=True)

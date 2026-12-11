@@ -27,10 +27,13 @@ that status/category/stage values are from the allowed lists.
 """
 
 import re
+import functools
+import threading
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from backend.models import (
@@ -60,6 +63,16 @@ DUPLICATE_WINDOW_DAYS = 30
 FINISHED_STATUSES = ["closed", "converted", "disqualified"]
 
 CUSTOMER_FIELDS = ["name", "email", "phone", "company", "business_type"]
+# Free-text lead fields (checked with _clean_text)
+LEAD_TEXT_FIELDS = [
+    "service_requirement",
+    "budget",
+    "timeline",
+    "urgency",
+    "purchase_intent",
+    "decision_role",
+    "message",
+]
 LEAD_DETAIL_FIELDS = [
     "service_requirement",
     "budget",
@@ -73,8 +86,67 @@ LEAD_DETAIL_FIELDS = [
 ]
 
 
+# Longest text we store per field. SQLite does not enforce String(n) lengths itself.
+MAX_LENGTHS = {
+    "name": 150,
+    "email": 255,
+    "phone": 30,
+    "company": 200,
+    "business_type": 100,
+    "service_requirement": 5000,
+    "budget": 100,
+    "timeline": 100,
+    "urgency": 50,
+    "purchase_intent": 50,
+    "decision_role": 100,
+    "message": 5000,
+    "missing field": 50,
+    "assigned_to": 100,
+    "person": 100,
+    "reason": 1000,
+    "note": 5000,
+    "session_id": 100,
+    "chat message": 10000,
+    "factor": 50,
+    "ruleset_version": 20,
+    "title": 200,
+    "notification message": 2000,
+}
+# Largest page a list function returns, so one request can't fetch the whole table.
+MAX_PAGE_SIZE = 500
+# Highest max_points a single score factor may have.
+MAX_FACTOR_POINTS = 100
+
+# "Find, then insert" steps (customer matching, new chat sessions) run one at a time,
+# so two requests arriving together can't both create the same customer or session.
+# This covers one server process, which is how the app runs on Render.
+_write_lock = threading.RLock()
+
+_TRUE_WORDS = {"true", "yes", "y", "1", "on"}
+_FALSE_WORDS = {"false", "no", "n", "0", "off", "", "none", "null"}
+
+
 class LeadNotFoundError(LookupError):
     """Raised when a lead id does not exist."""
+
+
+def _transaction(func):
+    """
+    Undo everything the function wrote if it fails part-way.
+
+    Without this, a half-finished write stays pending in the session and is saved
+    by the next successful call, and a database error leaves the session unusable.
+    """
+
+    @functools.wraps(func)
+    def wrapper(db: Session, *args, **kwargs):
+        try:
+            return func(db, *args, **kwargs)
+        except Exception:
+            db.rollback()
+            raise
+
+    return wrapper
 
 
 # ---------------------------------------------------------------------------
@@ -86,16 +158,16 @@ def _now() -> datetime:
 
 
 def normalize_email(email: str | None) -> str | None:
-    if not email or not email.strip():
+    if email is None or not str(email).strip():
         return None
-    return email.strip().lower()
+    return str(email).strip().lower()
 
 
-def normalize_phone(phone: str | None) -> str | None:
+def normalize_phone(phone: str | int | None) -> str | None:
     """Keep digits only (and a leading +). '+91 98765-43210' -> '+919876543210'."""
-    if not phone or not phone.strip():
+    if phone is None or isinstance(phone, bool) or not str(phone).strip():
         return None
-    phone = phone.strip()
+    phone = str(phone).strip()
     digits = re.sub(r"\D", "", phone)
     if not digits:
         return None
@@ -147,7 +219,96 @@ def _get_lead_or_raise(db: Session, lead_id: int) -> Lead:
 
 
 def _iso(value: datetime | None) -> str | None:
-    return value.isoformat() if value else None
+    """
+    ISO time string with timezone. SQLite gives dates back without a timezone,
+    but they are always saved in UTC, so we mark them as UTC. Without this the
+    browser would read them as local time (5h30m off in India).
+    """
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.isoformat()
+
+
+def _to_bool(value: Any, field: str = "consent") -> bool:
+    """
+    Read yes/no values from forms. "true"/"yes"/"1"/"on" are True,
+    "false"/"no"/"0"/"off"/"null"/"" are False, anything else is an error.
+    """
+    if value is None:
+        return False
+    if isinstance(value, str):
+        word = value.strip().lower()
+        if word in _TRUE_WORDS:
+            return True
+        if word in _FALSE_WORDS:
+            return False
+        raise ValueError(f"{field} must be true or false, got '{value}'")
+    if isinstance(value, (bool, int)):
+        return bool(value)
+    raise ValueError(f"{field} must be true or false")
+
+
+def _clean_text(value: Any, field: str) -> str | None:
+    """
+    Strip spaces, turn empty text into None and enforce the field's maximum length.
+    Numbers are accepted and stored as text (e.g. a budget of 200000).
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        raise ValueError(f"{field} must be text")
+    value = str(value).strip()
+    if not value:
+        return None
+    limit = MAX_LENGTHS.get(field)
+    if limit and len(value) > limit:
+        raise ValueError(f"{field} is too long ({len(value)} characters, max {limit})")
+    return value
+
+
+def _to_list(value: Any) -> list[str]:
+    """missing_fields: a list of field names. A single string becomes a one-item list."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, (list, tuple, set)):
+        raise ValueError("missing_fields must be a list of field names")
+    cleaned = [_clean_text(item, "missing field") for item in value]
+    return [item for item in cleaned if item]
+
+
+def _to_int(value: Any, field: str) -> int:
+    """Whole numbers only: 85, 85.0 and "85" are fine; True, 85.5 and "abc" are rejected."""
+    if isinstance(value, bool) or value is None:
+        raise ValueError(f"{field} must be a whole number")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, str):
+        try:
+            return int(value.strip())
+        except ValueError:
+            pass
+    raise ValueError(f"{field} must be a whole number")
+
+
+def _check_page(limit: Any, offset: Any = 0) -> tuple[int, int]:
+    limit = _to_int(limit, "limit")
+    offset = _to_int(offset, "offset")
+    if limit < 1:
+        raise ValueError("limit must be at least 1")
+    if offset < 0:
+        raise ValueError("offset cannot be negative")
+    return min(limit, MAX_PAGE_SIZE), offset
+
+
+def _escape_like(text: str) -> str:
+    """Make % and _ in a search term match literally."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 # ---------------------------------------------------------------------------
@@ -254,27 +415,33 @@ def notification_to_dict(n: Notification) -> dict:
 # Customers & duplicate matching
 # ---------------------------------------------------------------------------
 
+def _customer_by_email(db: Session, email: str | None) -> Customer | None:
+    email = normalize_email(email)
+    if not email:
+        return None
+    return db.scalar(select(Customer).where(Customer.email == email).order_by(Customer.id))
+
+
+def _customer_by_phone(db: Session, phone: str | None) -> Customer | None:
+    phone_key = _phone_match_key(phone)
+    if not phone_key:
+        return None
+    candidates = db.scalars(
+        select(Customer).where(Customer.phone.like(f"%{phone_key}")).order_by(Customer.id)
+    )
+    for customer in candidates:
+        if _phone_match_key(customer.phone) == phone_key:
+            return customer
+    return None
+
+
 def find_matching_customer(db: Session, email: str | None = None, phone: str | None = None) -> Customer | None:
     """
     Duplicate matching rule for customers:
       1. Same email (case-insensitive) -> same customer.
       2. Otherwise, same phone (last 10 digits) -> same customer.
     """
-    email = normalize_email(email)
-    if email:
-        customer = db.scalar(select(Customer).where(Customer.email == email).order_by(Customer.id))
-        if customer:
-            return customer
-
-    phone_key = _phone_match_key(phone)
-    if phone_key:
-        candidates = db.scalars(
-            select(Customer).where(Customer.phone.like(f"%{phone_key}")).order_by(Customer.id)
-        )
-        for customer in candidates:
-            if _phone_match_key(customer.phone) == phone_key:
-                return customer
-    return None
+    return _customer_by_email(db, email) or _customer_by_phone(db, phone)
 
 
 def find_duplicate_lead(
@@ -285,38 +452,45 @@ def find_duplicate_lead(
 ) -> Lead | None:
     """
     Duplicate matching rule for leads:
-    a lead is a duplicate when the same customer (see find_matching_customer)
+    a lead is a duplicate when a customer with the same email OR the same phone
     already has an *open* lead (not closed / converted / disqualified)
-    created in the last `within_days` days. Returns that earlier lead, or None.
+    created in the last `within_days` days.
+
+    Returns the original lead (not one that is itself a duplicate) when there is one,
+    so duplicates all point to the same first enquiry instead of forming a chain.
     """
-    customer = find_matching_customer(db, email=email, phone=phone)
-    if customer is None:
+    customer_ids = {
+        c.id for c in (_customer_by_email(db, email), _customer_by_phone(db, phone)) if c is not None
+    }
+    if not customer_ids:
         return None
     since = _now() - timedelta(days=within_days)
     return db.scalar(
         select(Lead)
         .where(
-            Lead.customer_id == customer.id,
+            Lead.customer_id.in_(customer_ids),
             Lead.created_at >= since,
             Lead.status.not_in(FINISHED_STATUSES),
         )
-        .order_by(Lead.created_at.desc(), Lead.id.desc())
+        .order_by(Lead.is_duplicate.asc(), Lead.created_at.desc(), Lead.id.desc())
     )
 
 
+def _clean_customer_fields(data: dict) -> dict:
+    return {
+        "name": _clean_text(data.get("name"), "name"),
+        "email": normalize_email(_clean_text(data.get("email"), "email")),
+        "phone": normalize_phone(_clean_text(data.get("phone"), "phone")),
+        "company": _clean_text(data.get("company"), "company"),
+        "business_type": _clean_text(data.get("business_type"), "business_type"),
+    }
+
+
+@_transaction
 def get_or_create_customer(db: Session, data: dict) -> Customer:
     """Find the customer by email/phone, or create one. Fills in any empty fields."""
-    email = normalize_email(data.get("email"))
-    phone = normalize_phone(data.get("phone"))
-    customer = find_matching_customer(db, email=email, phone=phone)
-
-    clean = {
-        "name": (data.get("name") or "").strip() or None,
-        "email": email,
-        "phone": phone,
-        "company": (data.get("company") or "").strip() or None,
-        "business_type": (data.get("business_type") or "").strip() or None,
-    }
+    clean = _clean_customer_fields(data)
+    customer = find_matching_customer(db, email=clean["email"], phone=clean["phone"])
 
     if customer is None:
         customer = Customer(**clean)
@@ -334,6 +508,7 @@ def get_or_create_customer(db: Session, data: dict) -> Customer:
 # Leads: create / read / update
 # ---------------------------------------------------------------------------
 
+@_transaction
 def create_lead(db: Session, data: dict, created_by: str = "system") -> Lead:
     """
     Save a new lead (from the website form, the chatbot or manual entry).
@@ -347,38 +522,51 @@ def create_lead(db: Session, data: dict, created_by: str = "system") -> Lead:
     The customer is reused if the email/phone already exists. If that customer
     already has an open lead from the last 30 days, the new lead is still
     saved but marked `is_duplicate=True` with `duplicate_of_id` set.
+
+    Raises ValueError for invalid input. All input is checked before anything is saved.
     """
+    if not isinstance(data, dict):
+        raise ValueError("Lead data must be a dictionary")
     source = data.get("source") or "website_form"
     _check_choice(source, LEAD_SOURCES, "source")
 
-    duplicate_of = find_duplicate_lead(db, email=data.get("email"), phone=data.get("phone"))
-    customer = get_or_create_customer(db, data)
+    # Check every value first, so invalid input never leaves half a lead behind.
+    contact = _clean_customer_fields(data)
+    fields = {field: _clean_text(data.get(field), field) for field in LEAD_TEXT_FIELDS}
+    consent = _to_bool(data.get("consent", False))
+    missing_fields = _to_list(data.get("missing_fields"))
 
-    lead = Lead(
-        customer_id=customer.id,
-        source=source,
-        consent=bool(data.get("consent", False)),
-        service_requirement=data.get("service_requirement"),
-        budget=data.get("budget"),
-        timeline=data.get("timeline"),
-        urgency=data.get("urgency"),
-        purchase_intent=data.get("purchase_intent"),
-        decision_role=data.get("decision_role"),
-        message=data.get("message"),
-        missing_fields=list(data.get("missing_fields") or []),
-        is_duplicate=duplicate_of is not None,
-        duplicate_of_id=duplicate_of.id if duplicate_of else None,
-    )
-    db.add(lead)
-    db.flush()
+    with _write_lock:
+        duplicate_of = find_duplicate_lead(db, email=contact["email"], phone=contact["phone"])
+        customer = get_or_create_customer(db, data)
 
-    _log_history(db, lead, "created", new_value=source, changed_by=created_by)
-    if duplicate_of:
-        _log_history(
-            db, lead, "duplicate_detected", field="duplicate_of_id",
-            new_value=duplicate_of.id, changed_by="system",
+        lead = Lead(
+            customer_id=customer.id,
+            source=source,
+            consent=consent,
+            missing_fields=missing_fields,
+            is_duplicate=duplicate_of is not None,
+            duplicate_of_id=duplicate_of.id if duplicate_of else None,
+            **fields,
         )
-    db.commit()
+        db.add(lead)
+        db.flush()
+
+        _log_history(db, lead, "created", new_value=source, changed_by=created_by)
+        if duplicate_of:
+            _log_history(
+                db, lead, "duplicate_detected", field="duplicate_of_id",
+                new_value=duplicate_of.id, changed_by="system",
+            )
+        # The customer was matched by phone (or email) but gave a different email (or phone).
+        # Keep the customer's saved contact, but record the new one so it isn't lost.
+        if contact["email"] and customer.email and contact["email"] != customer.email:
+            _log_history(db, lead, "alternate_contact", "customer.email", customer.email,
+                         contact["email"], "system", "Different email given with this enquiry")
+        if contact["phone"] and customer.phone and _phone_match_key(contact["phone"]) != _phone_match_key(customer.phone):
+            _log_history(db, lead, "alternate_contact", "customer.phone", customer.phone,
+                         contact["phone"], "system", "Different phone given with this enquiry")
+        db.commit()
     db.refresh(lead)
     return lead
 
@@ -419,12 +607,24 @@ def list_leads(
     descending: bool = True,
     limit: int = 50,
     offset: int = 0,
+    page: int | None = None,
 ) -> tuple[list[Lead], int]:
     """
     Search and filter leads for the CRM list page.
     Returns (leads, total_count) so the UI can paginate.
     `search` matches customer name, email, phone, company and the requirement text.
+
+    Paging: pass `limit` with either `offset` or `page` (1 = first page, as in the
+    API contract). `limit` is capped at MAX_PAGE_SIZE; a limit below 1, a negative
+    offset or a page below 1 raises ValueError.
     """
+    limit, offset = _check_page(limit, offset)
+    if page is not None:
+        page = _to_int(page, "page")
+        if page < 1:
+            raise ValueError("page must be at least 1")
+        offset = (page - 1) * limit
+
     query = select(Lead).join(Customer, Lead.customer_id == Customer.id)
 
     if status:
@@ -440,14 +640,14 @@ def list_leads(
     if not include_duplicates:
         query = query.where(Lead.is_duplicate.is_(False))
     if search and search.strip():
-        term = f"%{search.strip()}%"
+        term = f"%{_escape_like(search.strip())}%"
         query = query.where(
             or_(
-                Customer.name.ilike(term),
-                Customer.email.ilike(term),
-                Customer.phone.ilike(term),
-                Customer.company.ilike(term),
-                Lead.service_requirement.ilike(term),
+                Customer.name.ilike(term, escape="\\"),
+                Customer.email.ilike(term, escape="\\"),
+                Customer.phone.ilike(term, escape="\\"),
+                Customer.company.ilike(term, escape="\\"),
+                Lead.service_requirement.ilike(term, escape="\\"),
             )
         )
 
@@ -461,45 +661,109 @@ def list_leads(
     return list(db.scalars(query)), total
 
 
+@_transaction
 def update_lead_details(db: Session, lead_id: int, data: dict, changed_by: str = "system") -> Lead:
     """
     Update requirement details and/or customer contact details on an existing lead
     (e.g. when the chatbot learns more during the conversation).
-    Only keys present in `data` with a non-None value are changed. Every change is logged.
+    Only keys present in `data` with a non-None value are changed. Blank text is ignored,
+    so it never wipes out a saved value. Every change is logged.
     Score, status, stage and assignment have their own functions below.
+
+    Contact details belong to the customer, so changing the email or phone here changes
+    it for all of that customer's leads. An email or phone that already belongs to a
+    different customer raises ValueError (two customers can't share one contact).
     """
+    if not isinstance(data, dict):
+        raise ValueError("Lead data must be a dictionary")
     lead = _get_lead_or_raise(db, lead_id)
 
+    # 1. Check every value before changing anything.
+    lead_changes = {}
     for field in LEAD_DETAIL_FIELDS:
-        if field in data and data[field] is not None:
-            new_value = list(data[field]) if field == "missing_fields" else data[field]
-            old_value = getattr(lead, field)
-            if old_value != new_value:
-                setattr(lead, field, new_value)
-                _log_history(db, lead, "updated", field, old_value, new_value, changed_by)
+        if data.get(field) is None:
+            continue
+        if field == "missing_fields":
+            lead_changes[field] = _to_list(data[field])
+        elif field == "consent":
+            lead_changes[field] = _to_bool(data[field])
+        else:
+            value = _clean_text(data[field], field)
+            if value is not None:
+                lead_changes[field] = value
+
+    present = {field: data.get(field) for field in CUSTOMER_FIELDS if data.get(field) is not None}
+    customer_changes = {k: v for k, v in _clean_customer_fields(present).items() if k in present and v}
 
     customer = lead.customer
-    for field in CUSTOMER_FIELDS:
-        if field in data and data[field] is not None:
-            new_value = data[field]
-            if field == "email":
-                new_value = normalize_email(new_value)
-            elif field == "phone":
-                new_value = normalize_phone(new_value)
-            old_value = getattr(customer, field)
-            if new_value and old_value != new_value:
-                setattr(customer, field, new_value)
-                _log_history(db, lead, "updated", f"customer.{field}", old_value, new_value, changed_by)
+    if "email" in customer_changes:
+        owner = _customer_by_email(db, customer_changes["email"])
+        if owner is not None and owner.id != customer.id:
+            raise ValueError("This email already belongs to another customer")
+    if "phone" in customer_changes:
+        owner = _customer_by_phone(db, customer_changes["phone"])
+        if owner is not None and owner.id != customer.id:
+            raise ValueError("This phone number already belongs to another customer")
+
+    # 2. Apply and log the changes.
+    for field, new_value in lead_changes.items():
+        old_value = getattr(lead, field)
+        if old_value != new_value:
+            setattr(lead, field, new_value)
+            _log_history(db, lead, "updated", field, old_value, new_value, changed_by)
+
+    for field, new_value in customer_changes.items():
+        old_value = getattr(customer, field)
+        if old_value != new_value:
+            setattr(customer, field, new_value)
+            _log_history(db, lead, "updated", f"customer.{field}", old_value, new_value, changed_by)
 
     db.commit()
     db.refresh(lead)
     return lead
 
 
+@_transaction
+def delete_lead(db: Session, lead_id: int) -> None:
+    """
+    Permanently delete a lead with its notes, score factors, assignments, history
+    and notifications. Use this instead of `db.delete(lead)`, which fails when other
+    leads are marked as duplicates of this one.
+
+    - Duplicates of this lead are re-linked: if this lead was itself a duplicate they
+      point to its original; otherwise the oldest duplicate becomes the new original.
+    - Chats stay saved (still linked to the customer) but are unlinked from the lead.
+    """
+    lead = _get_lead_or_raise(db, lead_id)
+    children = list(db.scalars(select(Lead).where(Lead.duplicate_of_id == lead.id).order_by(Lead.id)))
+    if children:
+        if lead.duplicate_of_id is not None:
+            new_original_id = lead.duplicate_of_id
+        else:
+            first = children.pop(0)
+            first.is_duplicate = False
+            first.duplicate_of_id = None
+            _log_history(db, first, "duplicate_original_deleted", "duplicate_of_id", lead.id, None, "system",
+                         f"Lead {lead.id} was deleted; this lead is now the original")
+            new_original_id = first.id
+        for child in children:
+            _log_history(db, child, "duplicate_relinked", "duplicate_of_id", lead.id, new_original_id, "system",
+                         f"Lead {lead.id} was deleted")
+            child.duplicate_of_id = new_original_id
+
+    for conversation in list(lead.conversations):
+        conversation.lead_id = None
+    db.flush()
+    db.delete(lead)
+    db.commit()
+
+
+@_transaction
 def update_lead_status(
     db: Session, lead_id: int, status: str, changed_by: str | None = None, reason: str | None = None
 ) -> Lead:
     _check_choice(status, LEAD_STATUSES, "status")
+    changed_by, reason = _clean_text(changed_by, "person"), _clean_text(reason, "reason")
     lead = _get_lead_or_raise(db, lead_id)
     if lead.status != status:
         _log_history(db, lead, "status_changed", "status", lead.status, status, changed_by, reason)
@@ -509,10 +773,12 @@ def update_lead_status(
     return lead
 
 
+@_transaction
 def update_pipeline_stage(
     db: Session, lead_id: int, stage: str, changed_by: str | None = None, reason: str | None = None
 ) -> Lead:
     _check_choice(stage, PIPELINE_STAGES, "pipeline stage")
+    changed_by, reason = _clean_text(changed_by, "person"), _clean_text(reason, "reason")
     lead = _get_lead_or_raise(db, lead_id)
     if lead.pipeline_stage != stage:
         _log_history(db, lead, "stage_changed", "pipeline_stage", lead.pipeline_stage, stage, changed_by, reason)
@@ -522,15 +788,18 @@ def update_pipeline_stage(
     return lead
 
 
+@_transaction
 def assign_lead(
     db: Session, lead_id: int, assigned_to: str, assigned_by: str | None = None, reason: str | None = None
 ) -> Lead:
     """Assign or reassign a lead. Every assignment is kept in the assignments table."""
-    if not assigned_to or not assigned_to.strip():
+    assigned_to = _clean_text(assigned_to, "assigned_to")
+    if not assigned_to:
         raise ValueError("assigned_to is required")
+    assigned_by, reason = _clean_text(assigned_by, "person"), _clean_text(reason, "reason")
     lead = _get_lead_or_raise(db, lead_id)
     old = lead.assigned_to
-    lead.assigned_to = assigned_to.strip()
+    lead.assigned_to = assigned_to
     db.add(Assignment(lead_id=lead.id, assigned_to=lead.assigned_to, assigned_by=assigned_by, reason=reason))
     _log_history(
         db, lead, "reassigned" if old else "assigned", "assigned_to", old, lead.assigned_to, assigned_by, reason
@@ -544,11 +813,14 @@ def get_assignments(db: Session, lead_id: int) -> list[Assignment]:
     return list(db.scalars(select(Assignment).where(Assignment.lead_id == lead_id).order_by(Assignment.id)))
 
 
+@_transaction
 def add_note(db: Session, lead_id: int, content: str, author: str | None = None) -> Note:
-    if not content or not content.strip():
+    content = _clean_text(content, "note")
+    if not content:
         raise ValueError("Note content is required")
+    author = _clean_text(author, "person")
     lead = _get_lead_or_raise(db, lead_id)
-    note = Note(lead_id=lead.id, author=author, content=content.strip())
+    note = Note(lead_id=lead.id, author=author, content=content)
     db.add(note)
     _log_history(db, lead, "note_added", changed_by=author)
     db.commit()
@@ -568,6 +840,7 @@ def get_lead_history(db: Session, lead_id: int) -> list[LeadHistory]:
 # Scoring storage (scores are CALCULATED by Kamlesh's lead_scoring.py)
 # ---------------------------------------------------------------------------
 
+@_transaction
 def save_lead_score(
     db: Session,
     lead_id: int,
@@ -586,27 +859,44 @@ def save_lead_score(
     overridden the score, the override stays in place and the new calculated
     score is only recorded in the history and the factor rows.
     """
-    if not 0 <= int(total_score) <= 100:
+    total_score = _to_int(total_score, "total_score")
+    if not 0 <= total_score <= 100:
         raise ValueError("total_score must be between 0 and 100")
     _check_choice(category, LEAD_CATEGORIES, "category")
+    ruleset_version = _clean_text(ruleset_version, "ruleset_version")
     if not ruleset_version:
         raise ValueError("ruleset_version is required")
+    changed_by = _clean_text(changed_by, "person")
+
+    if not isinstance(factors, (list, tuple)):
+        raise ValueError("factors must be a list")
+    rows = []
+    for f in factors:
+        if not isinstance(f, dict):
+            raise ValueError(f"Score factor {f!r} must be a dictionary")
+        missing = [key for key in ("factor", "points", "max_points") if f.get(key) is None]
+        if missing:
+            raise ValueError(f"Score factor {f!r} is missing: {', '.join(missing)}")
+        name = _clean_text(f["factor"], "factor")
+        if not name:
+            raise ValueError("Score factor name is required")
+        max_points = _to_int(f["max_points"], f"{name}.max_points")
+        points = _to_int(f["points"], f"{name}.points")
+        if not 1 <= max_points <= MAX_FACTOR_POINTS:
+            raise ValueError(f"Score factor '{name}': max_points must be between 1 and {MAX_FACTOR_POINTS}")
+        if not 0 <= points <= max_points:
+            raise ValueError(f"Score factor '{name}': points must be between 0 and max_points")
+        rows.append(LeadScoreFactor(
+            factor=name, points=points, max_points=max_points,
+            reason=_clean_text(f.get("reason"), "reason"), ruleset_version=ruleset_version,
+        ))
 
     lead = _get_lead_or_raise(db, lead_id)
 
     lead.score_factors.clear()
-    for f in factors:
-        lead.score_factors.append(
-            LeadScoreFactor(
-                factor=f["factor"],
-                points=int(f["points"]),
-                max_points=int(f["max_points"]),
-                reason=f.get("reason"),
-                ruleset_version=ruleset_version,
-            )
-        )
+    lead.score_factors.extend(rows)
 
-    new_value = f"{int(total_score)} ({category})"
+    new_value = f"{total_score} ({category})"
     if lead.score_overridden:
         _log_history(
             db, lead, "rescored_while_overridden", "score", f"{lead.score} ({lead.category})",
@@ -614,7 +904,7 @@ def save_lead_score(
         )
     else:
         old_value = f"{lead.score} ({lead.category})" if lead.score is not None else None
-        lead.score = int(total_score)
+        lead.score = total_score
         lead.category = category
         _log_history(db, lead, "scored", "score", old_value, new_value, changed_by, f"ruleset {ruleset_version}")
     lead.scoring_version = ruleset_version
@@ -628,6 +918,7 @@ def get_score_factors(db: Session, lead_id: int) -> list[LeadScoreFactor]:
     return list(db.scalars(select(LeadScoreFactor).where(LeadScoreFactor.lead_id == lead_id).order_by(LeadScoreFactor.id)))
 
 
+@_transaction
 def override_lead_score(
     db: Session,
     lead_id: int,
@@ -639,27 +930,36 @@ def override_lead_score(
     """
     Manual score/category override from the CRM. A reason and the admin's name
     are required. (Checking that the user is *authorised* is done in the route.)
+
+    Override the category alone, or the score together with its category,
+    so a lead never ends up with e.g. score 5 but category "Hot".
     """
-    if not reason or not reason.strip():
+    reason = _clean_text(reason, "reason")
+    if not reason:
         raise ValueError("A reason is required for a manual override")
-    if not changed_by or not changed_by.strip():
+    changed_by = _clean_text(changed_by, "person")
+    if not changed_by:
         raise ValueError("changed_by is required for a manual override")
     if score is None and category is None:
         raise ValueError("Provide a score and/or a category to override")
-    if score is not None and not 0 <= int(score) <= 100:
-        raise ValueError("score must be between 0 and 100")
+    if score is not None:
+        score = _to_int(score, "score")
+        if not 0 <= score <= 100:
+            raise ValueError("score must be between 0 and 100")
+        if category is None:
+            raise ValueError("When overriding the score, also give the matching category")
     if category is not None:
         _check_choice(category, LEAD_CATEGORIES, "category")
 
     lead = _get_lead_or_raise(db, lead_id)
     if score is not None:
-        _log_history(db, lead, "score_override", "score", lead.score, int(score), changed_by, reason)
-        lead.score = int(score)
+        _log_history(db, lead, "score_override", "score", lead.score, score, changed_by, reason)
+        lead.score = score
     if category is not None:
         _log_history(db, lead, "score_override", "category", lead.category, category, changed_by, reason)
         lead.category = category
     lead.score_overridden = True
-    lead.override_reason = reason.strip()
+    lead.override_reason = reason
 
     db.commit()
     db.refresh(lead)
@@ -674,21 +974,34 @@ def get_conversation(db: Session, session_id: str) -> Conversation | None:
     return db.scalar(select(Conversation).where(Conversation.session_id == session_id))
 
 
+@_transaction
 def get_or_create_conversation(db: Session, session_id: str, channel: str = "chat") -> Conversation:
+    session_id = _clean_text(session_id, "session_id")
     if not session_id:
         raise ValueError("session_id is required")
-    conversation = get_conversation(db, session_id)
-    if conversation is None:
-        conversation = Conversation(session_id=session_id, channel=channel)
-        db.add(conversation)
-        db.commit()
-        db.refresh(conversation)
+    with _write_lock:
+        conversation = get_conversation(db, session_id)
+        if conversation is None:
+            conversation = Conversation(session_id=session_id, channel=channel)
+            db.add(conversation)
+            try:
+                db.commit()
+            except IntegrityError:
+                # Another request created this session at the same moment: use theirs.
+                db.rollback()
+                conversation = get_conversation(db, session_id)
+                if conversation is None:
+                    raise
     return conversation
 
 
+@_transaction
 def add_message(db: Session, session_id: str, role: str, content: str) -> Message:
     """Save one chat message. Creates the conversation on the first message."""
     _check_choice(role, MESSAGE_ROLES, "role")
+    content = _clean_text(content, "chat message")
+    if not content:
+        raise ValueError("Message content is required")
     conversation = get_or_create_conversation(db, session_id)
     message = Message(conversation_id=conversation.id, role=role, content=content)
     db.add(message)
@@ -704,17 +1017,22 @@ def get_conversation_history(db: Session, session_id: str, limit: int | None = N
         [{"role": "user", "content": "...", "created_at": "..."}, ...]
     With `limit`, only the most recent `limit` messages are returned.
     """
+    if limit is not None:
+        limit = _to_int(limit, "limit")
+        if limit < 1:
+            raise ValueError("limit must be at least 1 (or None for all messages)")
     conversation = get_conversation(db, session_id)
     if conversation is None:
         return []
     query = select(Message).where(Message.conversation_id == conversation.id).order_by(Message.id.desc())
-    if limit:
+    if limit is not None:
         query = query.limit(limit)
     messages = list(db.scalars(query))
     messages.reverse()
     return [message_to_dict(m) for m in messages]
 
 
+@_transaction
 def link_conversation_to_lead(db: Session, session_id: str, lead_id: int) -> Conversation:
     """Attach a chat to the lead it produced (and to that lead's customer)."""
     lead = _get_lead_or_raise(db, lead_id)
@@ -726,6 +1044,7 @@ def link_conversation_to_lead(db: Session, session_id: str, lead_id: int) -> Con
     return conversation
 
 
+@_transaction
 def set_conversation_status(db: Session, session_id: str, status: str) -> Conversation:
     """e.g. set_conversation_status(db, sid, "human_requested") when the customer asks for a person."""
     _check_choice(status, CONVERSATION_STATUSES, "conversation status")
@@ -740,6 +1059,7 @@ def set_conversation_status(db: Session, session_id: str, status: str) -> Conver
 # Notifications (created by Kamlesh's notifications.py, shown in Pooja's CRM)
 # ---------------------------------------------------------------------------
 
+@_transaction
 def create_notification(
     db: Session,
     title: str,
@@ -748,6 +1068,12 @@ def create_notification(
     type: str = "general",
 ) -> Notification:
     _check_choice(type, NOTIFICATION_TYPES, "notification type")
+    title = _clean_text(title, "title")
+    if not title:
+        raise ValueError("Notification title is required")
+    message = _clean_text(message, "notification message")
+    if lead_id is not None:
+        lead_id = _get_lead_or_raise(db, lead_id).id
     notification = Notification(title=title, message=message, lead_id=lead_id, type=type)
     db.add(notification)
     db.commit()
@@ -756,12 +1082,14 @@ def create_notification(
 
 
 def list_notifications(db: Session, unread_only: bool = False, limit: int = 50) -> list[Notification]:
+    limit, _ = _check_page(limit)
     query = select(Notification).order_by(Notification.id.desc()).limit(limit)
     if unread_only:
         query = query.where(Notification.is_read.is_(False))
     return list(db.scalars(query))
 
 
+@_transaction
 def mark_notification_read(db: Session, notification_id: int) -> Notification | None:
     notification = db.get(Notification, notification_id)
     if notification is not None:
@@ -805,6 +1133,9 @@ def count_leads_by(db: Session, field: str, include_duplicates: bool = True) -> 
 
 def leads_over_time(db: Session, days: int = 30) -> list[dict]:
     """New leads per day for the last `days` days: [{"date": "2026-12-08", "count": 4}, ...]."""
+    days = _to_int(days, "days")
+    if days < 1:
+        raise ValueError("days must be at least 1")
     since = _now() - timedelta(days=days)
     day = func.date(Lead.created_at)
     rows = db.execute(
