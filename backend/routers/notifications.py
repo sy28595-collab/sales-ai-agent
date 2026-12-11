@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -5,11 +7,18 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models.crm import Notification
 from backend.schemas import APIResponse, NotificationRead
+from backend.security import require_admin_api_key
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
-@router.get("", response_model=APIResponse[list[NotificationRead]])
+@router.get(
+    "",
+    response_model=APIResponse[list[NotificationRead]],
+    dependencies=[Depends(require_admin_api_key)],
+)
 def list_notifications(
     unread_only: bool = False,
     limit: int = Query(default=50, ge=1, le=100),
@@ -31,6 +40,7 @@ def list_notifications(
 @router.patch(
     "/{notification_id}/read",
     response_model=APIResponse[NotificationRead],
+    dependencies=[Depends(require_admin_api_key)],
 )
 def mark_notification_read(
     notification_id: int, db: Session = Depends(get_db)
@@ -43,6 +53,7 @@ def mark_notification_read(
     notification.is_read = True
     db.commit()
     db.refresh(notification)
+    logger.info("Notification marked read id=%s", notification.id)
     return APIResponse[NotificationRead](
         success=True,
         message="Notification marked as read",

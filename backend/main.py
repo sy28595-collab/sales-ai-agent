@@ -1,6 +1,7 @@
+import logging
 import os
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -10,14 +11,20 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.database import init_db
-from backend.routers import leads, notifications
+from backend.routers import chat, leads, notifications
 from backend.schemas import APIResponse
+
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+    logger.info("Starting Sales AI Agent API")
     init_db()
+    logger.info("Database initialization complete")
     yield
+    logger.info("Sales AI Agent API shutdown complete")
 
 
 app = FastAPI(
@@ -44,7 +51,7 @@ app.add_middleware(
 )
 app.include_router(leads.router, prefix="/api/v1")
 app.include_router(notifications.router, prefix="/api/v1")
-
+app.include_router(chat.router, prefix="/api/v1")
 
 @app.exception_handler(StarletteHTTPException)
 async def handle_http_exception(

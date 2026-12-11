@@ -1,3 +1,4 @@
+import logging
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -5,35 +6,49 @@ from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.models.constants import LEAD_CATEGORIES, LEAD_SOURCES, LEAD_STATUSES, PIPELINE_STAGES
-from backend.schemas import APIResponse, LeadCreate, LeadRead, LeadUpdate
+from backend.schemas import APIResponse, LeadCreate, LeadRead, LeadSubmissionRead, LeadUpdate
+from backend.security import require_admin_api_key
 from backend.services import lead_management
 from backend.services.lead_scoring import apply_score, calculate_score
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/leads", tags=["leads"])
 
 
 @router.post(
     "",
-    response_model=APIResponse[LeadRead],
+    response_model=APIResponse[LeadSubmissionRead],
     status_code=status.HTTP_201_CREATED,
 )
 def create_lead(
     payload: LeadCreate, db: Session = Depends(get_db)
-) -> APIResponse[LeadRead]:
+) -> APIResponse[LeadSubmissionRead]:
     lead_data = payload.customer.model_dump()
     lead_data.update(payload.model_dump(exclude={"customer"}))
     lead = lead_management.create_lead(db, lead_data)
     apply_score(db, lead, calculate_score(lead))
     db.commit()
     db.refresh(lead)
-    return APIResponse[LeadRead](
+    logger.info(
+        "Lead created id=%s score=%s category=%s duplicate=%s",
+        lead.id,
+        lead.score,
+        lead.category,
+        lead.is_duplicate,
+    )
+    return APIResponse[LeadSubmissionRead](
         success=True,
         message="Lead created successfully",
-        data=lead,
+        data=LeadSubmissionRead(id=lead.id),
     )
 
 
-@router.get("", response_model=APIResponse[list[LeadRead]])
+@router.get(
+    "",
+    response_model=APIResponse[list[LeadRead]],
+    dependencies=[Depends(require_admin_api_key)],
+)
 def list_leads(
     lead_status: str | None = Query(default=None, alias="status"),
     category: str | None = None,
@@ -84,7 +99,11 @@ def list_leads(
     )
 
 
-@router.get("/{lead_id}", response_model=APIResponse[LeadRead])
+@router.get(
+    "/{lead_id}",
+    response_model=APIResponse[LeadRead],
+    dependencies=[Depends(require_admin_api_key)],
+)
 def get_lead(
     lead_id: int, db: Session = Depends(get_db)
 ) -> APIResponse[LeadRead]:
@@ -98,7 +117,11 @@ def get_lead(
     )
 
 
-@router.patch("/{lead_id}", response_model=APIResponse[LeadRead])
+@router.patch(
+    "/{lead_id}",
+    response_model=APIResponse[LeadRead],
+    dependencies=[Depends(require_admin_api_key)],
+)
 def update_lead(
     lead_id: int, payload: LeadUpdate, db: Session = Depends(get_db)
 ) -> APIResponse[LeadRead]:
@@ -117,6 +140,7 @@ def update_lead(
     )
     db.commit()
     db.refresh(lead)
+    logger.info("Lead updated id=%s score=%s category=%s", lead.id, lead.score, lead.category)
     return APIResponse[LeadRead](
         success=True,
         message="Lead updated successfully",

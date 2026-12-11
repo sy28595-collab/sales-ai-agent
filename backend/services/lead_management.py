@@ -750,11 +750,16 @@ def get_conversation_history(db: Session, session_id: str, limit: int | None = N
         [{"role": "user", "content": "...", "created_at": "..."}, ...]
     With `limit`, only the most recent `limit` messages are returned.
     """
+    if limit is not None and limit < 0:
+        raise ValueError("limit must be greater than or equal to zero")
+    if limit == 0:
+        return []
+
     conversation = get_conversation(db, session_id)
     if conversation is None:
         return []
     query = select(Message).where(Message.conversation_id == conversation.id).order_by(Message.id.desc())
-    if limit:
+    if limit is not None:
         query = query.limit(limit)
     messages = list(db.scalars(query))
     messages.reverse()
@@ -802,6 +807,8 @@ def create_notification(
 
 
 def list_notifications(db: Session, unread_only: bool = False, limit: int = 50) -> list[Notification]:
+    if limit < 1:
+        raise ValueError("limit must be at least one")
     query = select(Notification).order_by(Notification.id.desc()).limit(limit)
     if unread_only:
         query = query.where(Notification.is_read.is_(False))

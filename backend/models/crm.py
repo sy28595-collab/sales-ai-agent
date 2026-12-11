@@ -1,12 +1,16 @@
 """CRM support tables: score factors, assignments, notes, history, notifications."""
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.database.connection import Base
 from backend.models.customer import utcnow
+
+if TYPE_CHECKING:
+    from backend.models.lead import Lead
 
 
 class LeadScoreFactor(Base):

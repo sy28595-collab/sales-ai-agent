@@ -176,37 +176,51 @@ def apply_score(
 ) -> None:
     if previously_hot is None:
         previously_hot = lead.category == "Hot"
+    score_overridden = lead.score_overridden
     old_status = lead.status
     old_score = lead.score
     old_category = lead.category
 
-    lead.score = result.score
-    lead.category = result.category
     lead.scoring_version = RULESET_VERSION
     lead.missing_fields = result.missing_fields
+    if not score_overridden:
+        lead.score = result.score
+        lead.category = result.category
+
+    effective_category = lead.category
+    qualified = lead.consent and not lead.is_duplicate and effective_category == "Hot"
     if lead.status in {"new", "qualified", "disqualified"}:
         lead.status = (
             "disqualified"
-            if result.category == "Disqualified"
-            else "qualified"
-            if result.qualified
-            else "new"
+            if effective_category == "Disqualified"
+            else "qualified" if qualified else "new"
         )
-    if result.category == "Disqualified":
-        lead.pipeline_stage = DISQUALIFIED_PIPELINE_STAGE
-    elif lead.pipeline_stage in {
+    if lead.pipeline_stage in {
         "new",
         "qualified",
         "disqualified",
         DISQUALIFIED_PIPELINE_STAGE,
     }:
         lead.pipeline_stage = (
-            "qualified" if result.qualified else "new"
+            DISQUALIFIED_PIPELINE_STAGE
+            if effective_category == "Disqualified"
+            else "qualified" if qualified else "new"
         )
 
     save_lead_score(db, lead, result.factors)
 
-    if old_score != result.score or old_category != result.category or old_status != lead.status:
+    if score_overridden:
+        db.add(
+            LeadHistory(
+                lead=lead,
+                action="rescored_while_overridden",
+                field="score",
+                old_value=f"{old_score} ({old_category})",
+                new_value=f"{result.score} ({result.category})",
+                reason=f"Ruleset {RULESET_VERSION}; manual override kept",
+            )
+        )
+    elif old_score != result.score or old_category != result.category or old_status != lead.status:
         db.add(
             LeadHistory(
                 lead=lead,
@@ -218,7 +232,7 @@ def apply_score(
             )
         )
 
-    if notify and result.category == "Hot" and not previously_hot:
+    if notify and effective_category == "Hot" and not previously_hot:
         db.add(
             Notification(
                 lead=lead,

@@ -46,16 +46,17 @@ are in `backend/models/constants.py`. Invalid values raise `ValueError`; an unkn
 In a FastAPI route:
 
 ```python
-from fastapi import Depends
-from sqlalchemy.orm import Session
-from backend.database import get_db
 from backend.services import lead_management as lm
 
-@router.post("/leads")
-def submit_lead(payload: LeadCreate, db: Session = Depends(get_db)):
-    lead = lm.create_lead(db, payload.model_dump())
+def submit_lead(db, payload):
+    data = payload.model_dump()
+    data.update(data.pop("customer", {}))
+    lead = lm.create_lead(db, data)
     return lm.lead_to_dict(lead)
 ```
+
+The HTTP API uses a shared response envelope; see [api.md](./api.md). This
+service example demonstrates the internal lead-management call only.
 
 | Member | Functions |
 |---|---|

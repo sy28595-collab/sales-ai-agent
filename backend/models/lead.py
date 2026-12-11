@@ -1,12 +1,18 @@
 """Leads table: one row per enquiry."""
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.database.connection import Base
 from backend.models.customer import utcnow
+
+if TYPE_CHECKING:
+    from backend.models.conversation import Conversation
+    from backend.models.crm import Assignment, LeadHistory, LeadScoreFactor, Note, Notification
+    from backend.models.customer import Customer
 
 
 class Lead(Base):

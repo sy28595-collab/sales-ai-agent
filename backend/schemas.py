@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Generic, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 T = TypeVar("T")
 
@@ -68,6 +68,10 @@ class CustomerRead(CustomerCreate):
     id: int
 
 
+class LeadSubmissionRead(BaseModel):
+    id: int
+
+
 class ScoreFactorRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     factor: str
@@ -93,6 +97,9 @@ class LeadRead(BaseModel):
     score: int | None
     category: str | None
     scoring_version: str | None
+    score_overridden: bool
+    override_reason: str | None
+    assigned_to: str | None
     status: str
     pipeline_stage: str
     is_duplicate: bool
@@ -100,6 +107,11 @@ class LeadRead(BaseModel):
     score_factors: list[ScoreFactorRead]
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("created_at", "updated_at")
+    @classmethod
+    def normalize_timestamps_to_utc(cls, value: datetime) -> datetime:
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
 
 class NotificationRead(BaseModel):
@@ -111,3 +123,8 @@ class NotificationRead(BaseModel):
     message: str | None
     is_read: bool
     created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def normalize_timestamp_to_utc(cls, value: datetime) -> datetime:
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value

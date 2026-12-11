@@ -37,9 +37,15 @@
 
 With binary 20-point factors, attainable scores advance in 20-point increments. The tested Nurture and Warm examples are 40 and 60 respectively; scores 30 and 50 are not reachable under the current rules.
 
-## API response evidence
+## Historical API response evidence
 
-Full-score lead:
+The following response excerpts came from the original manual run before the
+versioned contract and API-key protection were added. They are historical and
+do not represent the current public `POST /api/v1/leads` response. The current
+POST returns only an id; detailed fields are available from the authenticated
+CRM `GET /api/v1/leads/{lead_id}` endpoint.
+
+Full-score lead, from an authenticated CRM detail response:
 
 ```json
 {
@@ -55,7 +61,7 @@ Full-score lead:
 }
 ```
 
-Duplicate submission:
+Duplicate lead, from an authenticated CRM detail response:
 
 ```json
 {
@@ -81,7 +87,7 @@ The original live HTTP checks predate the versioned API contract. The current
 routes are under `/api/v1`; the follow-up integration checks exercise those
 routes and the common response envelope.
 
-**Validation:** `python -m pytest -q` — 51 passed, 0 failed.
+**Validation:** `python -m pytest -q` — 54 passed, 0 failed.
 
 | Follow-up check | Result |
 |---|---|
@@ -91,23 +97,29 @@ routes and the common response envelope.
 | Disqualified category pipeline mapping | PASS — status remains `disqualified`; pipeline stage is valid `lost` |
 | CORS preflight | PASS — configured local origin allowed; unconfigured origin rejected |
 | Clearing a scoring input through PATCH | PASS — score and category are recalculated |
+| Manual score override and advanced pipeline stage | PASS — rescoring preserves the manual score/category and `won` stage |
+| API timestamps, validation envelope, Swagger/OpenAPI | PASS — UTC timezone marker and versioned routes verified |
+| CRM/notification API key protection | PASS — missing/wrong keys denied; lead submission remains public; missing server key returns 503 |
 
-Example response excerpt from the flat-form integration check:
+Public flat-form submission returns only the new record id:
 
 ```json
 {
   "success": true,
   "message": "Lead created successfully",
-  "data": {
-    "score": 40,
-    "category": "Nurture",
-    "status": "new",
-    "pipeline_stage": "new"
-  },
+  "data": {"id": 1},
   "meta": null
 }
 ```
 
+The authenticated CRM detail endpoint then returned score `40`, category
+`Nurture`, status `new`, and pipeline stage `new` for that synthetic submission.
+
 No pending test failures. The original 26-check manual run remains historical
 evidence; the new contract, CRM query, CORS, and pipeline behavior were verified
 by the current automated integration suite.
+
+Remaining gaps: the public submission route has no rate limiting or spam
+protection; AI/NLP analysis, email or WhatsApp follow-up, and customer CRUD HTTP
+endpoints are not implemented. These are product/deployment follow-ups, not
+known failing tests.

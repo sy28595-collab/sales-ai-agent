@@ -1,11 +1,16 @@
 """Customers table: one row per person or company contacting us."""
 
 from datetime import datetime, timezone
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.database.connection import Base
+
+if TYPE_CHECKING:
+    from backend.models.conversation import Conversation
+    from backend.models.lead import Lead
 
 
 def utcnow() -> datetime:

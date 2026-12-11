@@ -27,23 +27,23 @@ if (leadForm) {
     leadForm.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        const inputs = leadForm.querySelectorAll('input, select, textarea');
-        const data = {
-            name: inputs[0].value,
-            email: inputs[1].value,
-            phone: inputs[2].value,
-            company: inputs[3].value,
-            service: leadForm.querySelector('select').value,
-            message: leadForm.querySelector('textarea').value,
-            consent: true
-        };
+        const formData = new FormData(leadForm);
+        const data = Object.fromEntries(formData.entries());
+        data.consent = formData.has('consent');
+       const apiMeta = document.querySelector(
+    'meta[name="sales-ai-api-base-url"]'
+);
+
+const apiBaseUrl = apiMeta && apiMeta.content
+    ? apiMeta.content.trim().replace(/\/+$/, '')
+    : 'http://127.0.0.1:8000/api/v1';
 
         const msg = document.getElementById('form-msg');
         msg.textContent = 'Sending...';
         msg.style.color = 'orange';
 
         try {
-            const res = await fetch('http://127.0.0.1:8000/api/v1/leads', {
+            const res = await fetch(`${apiBaseUrl}/leads`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
@@ -51,7 +51,7 @@ if (leadForm) {
 
             const result = await res.json();
 
-            if (result.success) {
+            if (res.ok && result.success) {
                 msg.textContent = '✅ Thank you! Your lead has been saved.';
                 msg.style.color = 'green';
                 leadForm.reset();
@@ -59,8 +59,8 @@ if (leadForm) {
                 msg.textContent = '❌ ' + result.message;
                 msg.style.color = 'red';
             }
-        } catch (err) {
-            msg.textContent = '❌ Backend is not running. Please start FastAPI server.';
+        } catch (error) {
+            msg.textContent = '❌ Could not connect to the API. Check the API URL and try again.';
             msg.style.color = 'red';
         }
     });

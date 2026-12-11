@@ -1,10 +1,8 @@
 # Sales AI Agent
 
-An AI-powered system for capturing, qualifying, and managing potential customer leads through a sales assistant and CRM dashboard.
-
 ## Project overview
 
-The service captures lead details, evaluates lead quality, stores leads in SQLite, and provides in-app notifications. The project also includes a static frontend and shared database/CRM services.
+This prototype captures website enquiries, scores leads using five documented fields, stores CRM records in SQLite, and generates in-app notifications for newly Hot leads. AI-generated chat responses, a CRM dashboard UI, and email/WhatsApp follow-up are not implemented.
 
 ## Technology stack
 
@@ -12,12 +10,14 @@ The service captures lead details, evaluates lead quality, stores leads in SQLit
 |---|---|
 | Frontend | HTML, CSS, JavaScript |
 | Backend | Python, FastAPI |
-| AI integration | Google Gemini API |
+| AI integration | Not implemented |
 | Database | SQLite |
 | API testing | pytest |
 | Deployment | Vercel (frontend), Render (backend) |
 
 ## Development setup
+
+Requires Python 3.10 or later.
 
 ```powershell
 python -m venv .venv
@@ -29,11 +29,15 @@ python -m uvicorn backend.main:app --reload
 By default, the API uses `sales_ai_agent.db` in the project root. Set `DATABASE_URL` in `.env` to use another SQLAlchemy database URL. Copy `.env.example` as a starting point and never commit real API keys.
 
 Interactive API documentation: `http://127.0.0.1:8000/docs`.
+Set a long random `ADMIN_API_KEY` in `.env` to enable CRM read/update and
+notification endpoints. The public website form only calls lead creation and
+must never receive this key.
 
 The API permits local frontend origins on ports 5500 and 3000 by default. Set
 `CORS_ORIGINS` to a comma-separated list of exact frontend origins when deploying
-or using a different development port, for example
-`CORS_ORIGINS=https://sales.example.com`.
+or using a different development port. Set the website form's
+`sales-ai-api-base-url` meta tag in [contact.html](./frontend/contact.html)
+to the deployed API base URL ending in `/api/v1`.
 
 ## Lead scoring and qualification
 
@@ -47,27 +51,38 @@ Each of five factors contributes 20 points:
 
 Scores classify as **Hot** (80–100), **Warm** (50–79), **Nurture** (30–49), or **Disqualified** (0–29). These factors are scored on presence only, except for contact format validation. Factor points and reasons are persisted.
 
-A lead is marked qualified when it is Hot, has consent, and is not a duplicate. Newly Hot leads create an unread `high_priority_lead` in-app notification. Recalculating an already-Hot lead does not create another alert unless it first leaves the Hot category.
-The Disqualified category keeps the lead status `disqualified` and uses the valid CRM pipeline stage `lost`.
+A lead is marked qualified when it is Hot, has consent, and is not a duplicate. Newly Hot leads create an unread `high_priority_lead` in-app notification. Recalculating an already-Hot lead does not create another alert unless it first leaves the Hot category. Manual score overrides are preserved during rescoring.
+The Disqualified category keeps the lead status `disqualified` and uses the valid CRM pipeline stage `lost`; scoring does not overwrite manually advanced pipeline stages.
 
 ## API routes
 
-- `POST /api/v1/leads` — create and score a lead. Accepts both the nested CRM
-  payload and the website form's flat `name`/`email`/`phone`/`company`/`service`
-  payload.
+- `POST /api/v1/leads` — create and score a lead. Accepts both nested CRM payloads
+  and the website form's flat `name`/`email`/`phone`/`company`/`service` payload.
 - `GET /api/v1/leads` and `GET /api/v1/leads/{lead_id}` — list or inspect scored
   leads. List supports `search`, `status`, `category`, `source`, `pipeline_stage`,
   `assigned_to`, `include_duplicates`, `sort_by`, `descending`, `limit`, and
-  `offset`; the response metadata includes `total`, `limit`, and `offset`.
+  `offset`; the response metadata includes `total`, `limit`, and `offset`. Requires
+  the `X-API-Key` header.
 - `PATCH /api/v1/leads/{lead_id}` — update qualification data and recalculate.
-- `GET /api/v1/notifications?unread_only=true` — list notifications.
-- `PATCH /api/v1/notifications/{notification_id}/read` — mark a notification as read.
+  Requires the `X-API-Key` header.
+- `GET /api/v1/notifications?unread_only=true` — list notifications; requires
+  the `X-API-Key` header.
+- `PATCH /api/v1/notifications/{notification_id}/read` — mark a notification as
+  read; requires the `X-API-Key` header.
 
 Successful responses use `{ "success": true, "message": "...", "data": ...,
 "meta": ... }`. HTTP and request-validation errors use the same fields with
 `success: false` and `data: null`.
 
-Other CRM, conversation, assignment, note, reporting, and duplicate-matching operations are provided by `backend.services.lead_management`.
+Request/response examples and filter values are documented in [docs/api.md](./docs/api.md). OpenAPI is available at `/openapi.json`.
+
+**Security limitation:** CRM and notification routes require a server-to-server
+API key, but the public lead-submission endpoint has no rate limiting or spam
+protection. The shared key is not user identity or role-based authorization.
+Protect public submission with deployment-level abuse controls before
+production, and never embed the admin key in the static frontend.
+
+The database service layer also provides customer matching, conversation storage, assignments, notes, manual score overrides, and reporting helpers. These are Python services, not HTTP endpoints. Purchase intent and requirement clarity are currently presence-based scoring factors; there is no AI/NLP analysis.
 
 ## Tests
 
@@ -75,6 +90,13 @@ Run the test suite with:
 
 ```powershell
 python -m pytest -q
+```
+
+Check Python syntax and dependency consistency with:
+
+```powershell
+python -m compileall -q backend tests
+python -m pip check
 ```
 
 ## Project structure
@@ -88,9 +110,11 @@ sales-ai-agent/
 │   ├── models/
 │   ├── routes/
 │   ├── routers/
+│   ├── security.py
 │   └── services/
 ├── tests/
 ├── docs/
+│   └── api.md
 ├── .env.example
 ├── README.md
 └── requirements.txt

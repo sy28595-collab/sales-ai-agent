@@ -232,6 +232,9 @@ def test_conversation_history_and_linking(db):
     assert [m["content"] for m in lm.get_conversation_history(db, "sess-1", limit=2)] == [
         "Sure! What is your budget?", "Around 2 lakh",
     ]
+    assert lm.get_conversation_history(db, "sess-1", limit=0) == []
+    with pytest.raises(ValueError, match="limit"):
+        lm.get_conversation_history(db, "sess-1", limit=-1)
     assert lm.get_conversation_history(db, "unknown") == []
 
     lead = lm.create_lead(db, {**FORM_LEAD, "source": "chat"})
@@ -256,6 +259,8 @@ def test_notifications(db):
     assert lm.count_unread_notifications(db) == 2
     lm.mark_notification_read(db, n.id)
     assert [x.title for x in lm.list_notifications(db, unread_only=True)] == ["Info"]
+    with pytest.raises(ValueError, match="limit"):
+        lm.list_notifications(db, limit=0)
     with pytest.raises(ValueError):
         lm.create_notification(db, "x", type="spam")
 
