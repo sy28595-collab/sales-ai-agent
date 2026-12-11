@@ -77,17 +77,33 @@ Note: this also discards any unsaved changes your own code made in the same sess
 ```python
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
+
 from backend.database import get_db
 from backend.services import lead_management as lm
 
+
 @router.post("/api/v1/leads", status_code=201)
-def submit_lead(payload: LeadCreate, db: Session = Depends(get_db)):
+def submit_lead(
+    payload: LeadCreate,
+    db: Session = Depends(get_db),
+):
     try:
-        lead = lm.create_lead(db, payload.model_dump())
+        data = payload.model_dump()
+
+        # Merge nested customer details into the lead data.
+        data.update(data.pop("customer", {}))
+
+        lead = lm.create_lead(db, data)
+
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
+
+    return lm.lead_to_dict(lead)
     return lm.lead_to_dict(lead)
 ```
+
+The HTTP API uses a shared response envelope; see [api.md](./api.md). This
+service example demonstrates the internal lead-management call only.
 
 | Member | Functions |
 |---|---|

@@ -1,0 +1,244 @@
+import re
+from dataclasses import dataclass
+
+from sqlalchemy.orm import Session
+
+from backend.models.constants import DISQUALIFIED_PIPELINE_STAGE
+from backend.models.crm import LeadHistory, LeadScoreFactor, Notification
+from backend.models.lead import Lead
+
+RULESET_VERSION = "2.0"
+HOT_SCORE = 80
+WARM_SCORE = 50
+NURTURE_SCORE = 30
+
+_EMAIL_PATTERN = re.compile(
+    r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@"
+    r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+\Z"
+)
+_PHONE_PATTERN = re.compile(r"\+?[\d\s().-]+\Z")
+
+
+@dataclass(frozen=True)
+class FactorResult:
+    name: str
+    points: int
+    maximum: int
+    reason: str
+
+
+@dataclass(frozen=True)
+class ScoreResult:
+    score: int
+    category: str
+    qualified: bool
+    factors: list[FactorResult]
+    missing_fields: list[str]
+
+
+def _present(value: str | None) -> bool:
+    return bool(value and value.strip())
+
+
+def _valid_email(value: str | None) -> bool:
+    if not _present(value):
+        return False
+    email = value.strip()
+    local, separator, domain = email.rpartition("@")
+    return (
+        bool(separator)
+        and len(email) <= 254
+        and len(local) <= 64
+        and not local.startswith(".")
+        and not local.endswith(".")
+        and ".." not in local
+        and bool(_EMAIL_PATTERN.fullmatch(email))
+        and bool(domain)
+    )
+
+
+def _valid_phone(value: str | None) -> bool:
+    if not _present(value):
+        return False
+    phone = value.strip()
+    digits = re.sub(r"\D", "", phone)
+    return bool(_PHONE_PATTERN.fullmatch(phone)) and 7 <= len(digits) <= 15
+
+
+def calculate_score(lead: Lead) -> ScoreResult:
+    valid_email = _valid_email(lead.customer.email)
+    valid_phone = _valid_phone(lead.customer.phone)
+    contact_valid = valid_email or valid_phone
+    contact_reason = (
+        "Valid email and phone provided"
+        if valid_email and valid_phone
+        else "Valid email provided"
+        if valid_email
+        else "Valid phone provided"
+        if valid_phone
+        else "No valid email or phone provided"
+    )
+    criteria = [
+        ("requirement_clarity", "Requirement clarity", lead.service_requirement),
+        ("budget_fit", "Budget", lead.budget),
+        ("timeline", "Timeline", lead.timeline),
+        ("purchase_intent", "Purchase intent", lead.purchase_intent),
+    ]
+    factors = [
+        FactorResult(
+            name=key,
+            points=20 if _present(value) else 0,
+            maximum=20,
+            reason=f"{label} provided" if _present(value) else f"{label} not provided",
+        )
+        for key, label, value in criteria
+    ]
+    factors.insert(
+        1,
+        FactorResult(
+            name="valid_contact",
+            points=20 if contact_valid else 0,
+            maximum=20,
+            reason=contact_reason,
+        ),
+    )
+    score = sum(factor.points for factor in factors)
+    if score >= HOT_SCORE:
+        category = "Hot"
+    elif score >= WARM_SCORE:
+        category = "Warm"
+    elif score >= NURTURE_SCORE:
+        category = "Nurture"
+    else:
+        category = "Disqualified"
+    missing_fields = [key for key, _, value in criteria if not _present(value)]
+    if not contact_valid:
+        missing_fields.insert(1, "valid_contact")
+    qualified = lead.consent and not lead.is_duplicate and category == "Hot"
+    return ScoreResult(score, category, qualified, factors, missing_fields)
+
+
+def save_lead_score(db: Session, lead: Lead, factors: list[FactorResult]) -> None:
+    if not factors:
+        raise ValueError("Cannot save lead score: at least one score factor is required.")
+
+    for index, factor in enumerate(factors, start=1):
+        if not isinstance(factor, FactorResult):
+            raise ValueError(f"Score factor {index} is incomplete: expected a FactorResult.")
+        if not factor.name or not factor.name.strip():
+            raise ValueError(f"Score factor {index} is incomplete: name is required.")
+        if factor.points is None:
+            raise ValueError(f"Score factor '{factor.name}' is incomplete: points are required.")
+        if factor.maximum is None:
+            raise ValueError(
+                f"Score factor '{factor.name}' is incomplete: maximum points are required."
+            )
+        if not factor.reason or not factor.reason.strip():
+            raise ValueError(f"Score factor '{factor.name}' is incomplete: reason is required.")
+        if (
+            isinstance(factor.points, bool)
+            or not isinstance(factor.points, int)
+            or isinstance(factor.maximum, bool)
+            or not isinstance(factor.maximum, int)
+        ):
+            raise ValueError(
+                f"Score factor '{factor.name}' has invalid points: points and maximum "
+                "must be integers."
+            )
+        if factor.maximum <= 0 or factor.points < 0 or factor.points > factor.maximum:
+            raise ValueError(
+                f"Score factor '{factor.name}' has invalid points: expected 0 to "
+                f"{factor.maximum}, got {factor.points}."
+            )
+
+    lead.score_factors.clear()
+    for factor in factors:
+        db.add(
+            LeadScoreFactor(
+                lead=lead,
+                factor=factor.name,
+                points=factor.points,
+                max_points=factor.maximum,
+                reason=factor.reason,
+                ruleset_version=RULESET_VERSION,
+            )
+        )
+
+
+def apply_score(
+    db: Session,
+    lead: Lead,
+    result: ScoreResult,
+    *,
+    notify: bool = True,
+    previously_hot: bool | None = None,
+) -> None:
+    if previously_hot is None:
+        previously_hot = lead.category == "Hot"
+    score_overridden = lead.score_overridden
+    old_status = lead.status
+    old_score = lead.score
+    old_category = lead.category
+
+    lead.scoring_version = RULESET_VERSION
+    lead.missing_fields = result.missing_fields
+    if not score_overridden:
+        lead.score = result.score
+        lead.category = result.category
+
+    effective_category = lead.category
+    qualified = lead.consent and not lead.is_duplicate and effective_category == "Hot"
+    if lead.status in {"new", "qualified", "disqualified"}:
+        lead.status = (
+            "disqualified"
+            if effective_category == "Disqualified"
+            else "qualified" if qualified else "new"
+        )
+    if lead.pipeline_stage in {
+        "new",
+        "qualified",
+        "disqualified",
+        DISQUALIFIED_PIPELINE_STAGE,
+    }:
+        lead.pipeline_stage = (
+            DISQUALIFIED_PIPELINE_STAGE
+            if effective_category == "Disqualified"
+            else "qualified" if qualified else "new"
+        )
+
+    save_lead_score(db, lead, result.factors)
+
+    if score_overridden:
+        db.add(
+            LeadHistory(
+                lead=lead,
+                action="rescored_while_overridden",
+                field="score",
+                old_value=f"{old_score} ({old_category})",
+                new_value=f"{result.score} ({result.category})",
+                reason=f"Ruleset {RULESET_VERSION}; manual override kept",
+            )
+        )
+    elif old_score != result.score or old_category != result.category or old_status != lead.status:
+        db.add(
+            LeadHistory(
+                lead=lead,
+                action="scored",
+                field="score",
+                old_value=None if old_score is None else str(old_score),
+                new_value=str(result.score),
+                reason=f"Ruleset {RULESET_VERSION}; category {result.category}",
+            )
+        )
+
+    if notify and effective_category == "Hot" and not previously_hot:
+        db.add(
+            Notification(
+                lead=lead,
+                type="high_priority_lead",
+                title="Hot lead",
+                message=f"{lead.customer.name or 'A new lead'} scored {result.score}/100.",
+                is_read=False,
+            )
+        )

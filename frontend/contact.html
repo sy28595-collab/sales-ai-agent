@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact - SalesAI Agent</title>
+    <meta name="sales-ai-api-base-url" content="http://127.0.0.1:8000/api/v1">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -24,23 +25,23 @@
     <div class="container">
         <div class="form-box">
             <h1>Get a Quote</h1>
-            <p>Tell us about your business, our AI will contact you.</p>
+            <p>Tell us about your business so our team can review your enquiry.</p>
 
             <form id="leadForm">
                 <label>Full Name *</label>
-                <input type="text" placeholder="e.g. Saksham Sharma" required>
+                <input type="text" name="name" placeholder="e.g. Saksham Sharma" required>
 
                 <label>Email *</label>
-                <input type="email" placeholder="you@company.com" required>
+                <input type="email" name="email" placeholder="you@company.com" required>
 
                 <label>Phone *</label>
-                <input type="tel" placeholder="+91 98765 43210" required>
+                <input type="tel" name="phone" placeholder="+91 98765 43210" required>
 
                 <label>Company Name</label>
-                <input type="text" placeholder="Your Company">
+                <input type="text" name="company" placeholder="Your Company">
 
                 <label>Service Needed *</label>
-                <select required>
+                <select name="service" required>
                     <option value="">Select a service</option>
                     <option>AI Lead Capture</option>
                     <option>AI Chat Assistant</option>
@@ -49,10 +50,10 @@
                 </select>
 
                 <label>Message</label>
-                <textarea rows="4" placeholder="Tell us about your requirement..."></textarea>
+                <textarea name="message" rows="4" placeholder="Tell us about your requirement..."></textarea>
 
                 <div class="checkbox-row">
-                    <input type="checkbox" required>
+                    <input type="checkbox" name="consent" value="true" required>
                     <span>I agree to be contacted about SalesAI services.</span>
                 </div>
 
