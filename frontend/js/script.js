@@ -1,4 +1,6 @@
-const API_URL = "http://127.0.0.1:8000/api/v1/leads";
+const API_BASE_URL = window.APP_CONFIG.API_BASE_URL;
+const API_URL = `${API_BASE_URL}/leads`;
+
 
 // Load dashboard data
 
@@ -250,3 +252,80 @@ function toggleSidebar() {
         sidebar.classList.toggle("active");
     }
 }
+
+
+// Sidebar navigation
+document.querySelectorAll(".nav-link").forEach(link => {
+    link.addEventListener("click", function (event) {
+        event.preventDefault();
+
+        const page = this.dataset.page;
+
+        const sections = {
+            dashboard: "dashboardStats",
+            leads: "leadsSection",
+            reports: "reportsSection",
+            settings: "settingsSection"
+        };
+
+        // Hide all sections
+        Object.values(sections).forEach(sectionId => {
+            const section = document.getElementById(sectionId);
+            if (section) {
+                section.style.display = "none";
+            }
+        });
+
+        // Show selected section
+        const selectedSection = document.getElementById(sections[page]);
+
+        if (selectedSection) {
+            selectedSection.style.display = "block";
+        }
+
+        // Update active sidebar link
+        document.querySelectorAll(".nav-link").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        this.classList.add("active");
+    });
+});
+
+// CRM Sidebar Navigation
+document.querySelectorAll(".nav-link").forEach(link => {
+    link.addEventListener("click", function (event) {
+        event.preventDefault();
+
+        const page = this.dataset.page;
+
+        const sections = {
+            dashboard: "dashboardStats",
+            leads: "leadsSection",
+            reports: "reportsSection",
+            settings: "settingsSection"
+        };
+
+        // Hide all sections
+        Object.values(sections).forEach(sectionId => {
+            const section = document.getElementById(sectionId);
+            if (section) {
+                section.style.display = "none";
+            }
+        });
+
+        // Show selected section
+        const selectedSection = document.getElementById(sections[page]);
+
+        if (selectedSection) {
+            selectedSection.style.display = "block";
+        }
+
+        // Update active sidebar link
+        document.querySelectorAll(".nav-link").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        this.classList.add("active");
+    });
+});
