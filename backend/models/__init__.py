@@ -1,9 +1,13 @@
-"""
-ORM models. Import from here: `from backend.models import Lead, Customer`.
-"""
+"""ORM models."""
 
 from backend.models.conversation import Conversation, Message
-from backend.models.crm import Assignment, LeadHistory, LeadScoreFactor, Note, Notification
+from backend.models.crm import (
+    Assignment,
+    LeadHistory,
+    LeadScoreFactor,
+    Note,
+    Notification,
+)
 from backend.models.customer import Customer
 from backend.models.lead import Lead
 

@@ -16,6 +16,7 @@ LEAD_STATUSES = ["new", "in_progress", "qualified", "disqualified", "converted",
 
 # Sales pipeline stages shown in the CRM (Pooja)
 PIPELINE_STAGES = ["new", "contacted", "qualified", "proposal", "negotiation", "won", "lost"]
+DISQUALIFIED_PIPELINE_STAGE = "lost"
 
 # Conversation message roles (Papiya's chatbot)
 MESSAGE_ROLES = ["user", "assistant", "system"]
