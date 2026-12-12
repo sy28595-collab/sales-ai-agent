@@ -1,10 +1,16 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Security
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
+from backend.security import require_admin_api_key
 from backend.services import lead_management
 
 router = APIRouter(prefix="/api/v1", tags=["CRM"])
+
+# The dashboard routes below read or change lead data, so they need the admin key.
+# POST /leads stays as it was: the public website form is served by the earlier
+# POST /api/v1/leads in backend/routers/leads.py, which is registered first.
+ADMIN_ONLY = [Security(require_admin_api_key)]
 
 
 @router.post("/leads")
@@ -21,7 +27,7 @@ def create_crm_lead(
     return lead_management.lead_to_dict(lead)
 
 
-@router.patch("/leads/{lead_id}/status")
+@router.patch("/leads/{lead_id}/status", dependencies=ADMIN_ONLY)
 def update_crm_lead_status(
     lead_id: int,
     data: dict,
@@ -46,7 +52,7 @@ def update_crm_lead_status(
         )
 
 
-@router.post("/leads/{lead_id}/assign")
+@router.post("/leads/{lead_id}/assign", dependencies=ADMIN_ONLY)
 def assign_crm_lead(
     lead_id: int,
     data: dict,
@@ -68,7 +74,7 @@ def assign_crm_lead(
     return lead_management.lead_to_dict(lead)
 
 
-@router.post("/leads/{lead_id}/notes")
+@router.post("/leads/{lead_id}/notes", dependencies=ADMIN_ONLY)
 def add_crm_lead_note(
     lead_id: int,
     data: dict,
@@ -89,14 +95,14 @@ def add_crm_lead_note(
     return lead_management.note_to_dict(note)
 
 
-@router.get("/dashboard/summary")
+@router.get("/dashboard/summary", dependencies=ADMIN_ONLY)
 def get_crm_dashboard_summary(
     db: Session = Depends(get_db)
 ):
     return lead_management.get_dashboard_summary(db)
 
 
-@router.get("/dashboard/reports")
+@router.get("/dashboard/reports", dependencies=ADMIN_ONLY)
 def get_crm_dashboard_reports(
     db: Session = Depends(get_db)
 ):
