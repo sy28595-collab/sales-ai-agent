@@ -20,9 +20,11 @@ async function loadDashboard() {
         if (!leadsResponse.ok || !summaryResponse.ok) {
             throw new Error("Unable to fetch dashboard data");
         }
+        const leadsPayload = await leadsResponse.json();
+        const summaryPayload = await summaryResponse.json();
 
-        const data = await leadsResponse.json();
-        const summary = await summaryResponse.json();
+        const data = leadsPayload.data ?? leadsPayload;
+        const summary = summaryPayload.data ?? summaryPayload;
 
         const uniqueLeads = data.leads.filter(
             lead => !lead.is_duplicate

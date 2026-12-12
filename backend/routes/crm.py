@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
@@ -55,13 +55,19 @@ def create_crm_lead(
     data: dict,
     db: Session = Depends(get_db)
 ):
-    lead = lead_management.create_lead(
-        db=db,
-        data=data,
-        created_by="crm_dashboard"
-    )
+    try:
+        lead = lead_management.create_lead(
+            db=db,
+            data=data,
+            created_by="crm_dashboard"
+        )
+        return lead_management.lead_to_dict(lead)
 
-    return lead_management.lead_to_dict(lead)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
 
 @router.get("/leads/{lead_id}")
 def get_crm_lead(
