@@ -41,7 +41,8 @@
         agent: "crm_agent_name",
         filters: "crm_lead_filters",
     };
-    const MAX_API_LIMIT = 100;
+    const MAX_API_LIMIT = 100; // backend caps limit at 100 per request
+    const MAX_EXPORT_ROWS = 10000;
     const AUTO_REFRESH_MS = 60000;
 
     // ---------- Small helpers ----------
@@ -405,13 +406,29 @@
         return summary;
     }
 
+    // The API returns at most 100 leads per request, so walk every page.
+    // Stops at MAX_EXPORT_ROWS to keep the browser responsive and reports
+    // whether anything was left out, so callers never truncate silently.
+    async function fetchAllLeads(params, { signal } = {}) {
+        const rows = [];
+        let total = 0;
+        for (let offset = 0; offset < MAX_EXPORT_ROWS; offset += MAX_API_LIMIT) {
+            const payload = await api("/leads", { params: { ...params, limit: MAX_API_LIMIT, offset }, raw: true, signal });
+            const batch = (payload && payload.data) || [];
+            total = Number(payload && payload.meta && payload.meta.total) || 0;
+            rows.push(...batch);
+            if (batch.length < MAX_API_LIMIT || rows.length >= total) break;
+        }
+        return { rows, total, truncated: rows.length < total };
+    }
+
     async function loadDashboard() {
         $$("#statCards [data-value]").forEach((node) => { if (node.textContent === "–") node.replaceChildren(el("span", { class: "skeleton", style: { width: "60px", height: "26px" } })); });
         try {
             const [summary, recent, hot] = await Promise.all([
                 fetchSummary(),
                 api("/leads", { params: { limit: 6, include_duplicates: false, sort_by: "created_at", descending: true } }),
-                api("/leads", { params: { limit: MAX_API_LIMIT, category: "Hot", include_duplicates: false, sort_by: "score", descending: true } }),
+                fetchAllLeads({ category: "Hot", include_duplicates: false, sort_by: "score", descending: true }).then((result) => result.rows),
             ]);
             renderStats(summary);
             renderCategoryDonut(summary.by_category || {});
@@ -932,7 +949,7 @@
                     el("label", { class: "label", for: "drawerNote", text: "Notes" }),
                     noteInput, counter,
                     el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginTop: "6px" } },
-                        el("span", { class: "muted small", text: "Notes are saved to the lead's history." }),
+                        el("span", { class: "muted small", id: "drawerNoteHint", text: "Saved to the lead's history. Only notes added in this session are listed below." }),
                         noteButton),
                     notes)));
     }
@@ -992,17 +1009,8 @@
         const button = $("#exportButton");
         setLoading(button, true);
         try {
-            const rows = [];
-            let offset = 0;
-            let total = Infinity;
-            while (offset < total && offset < 10000) {
-                const payload = await api("/leads", { params: leadQueryParams({ limit: MAX_API_LIMIT, offset }), raw: true });
-                const batch = (payload && payload.data) || [];
-                total = (payload && payload.meta && payload.meta.total) || 0;
-                rows.push(...batch);
-                if (!batch.length) break;
-                offset += batch.length;
-            }
+            const filters = leadQueryParams();
+            const { rows, total, truncated } = await fetchAllLeads(filters);
             if (!rows.length) { toast("There are no leads to export with the current filters.", "info"); return; }
             const columns = [
                 ["ID", (l) => l.id], ["Name", (l) => l.customer?.name], ["Email", (l) => l.customer?.email], ["Phone", (l) => l.customer?.phone],
@@ -1021,7 +1029,11 @@
             link.click();
             link.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-            toast(`Exported ${fmtNumber(rows.length)} leads`, "success");
+            if (truncated) {
+                toast(`Exported the first ${fmtNumber(rows.length)} of ${fmtNumber(total)} leads. Add a filter to export the rest.`, "info");
+            } else {
+                toast(`Exported ${fmtNumber(rows.length)} leads`, "success");
+            }
         } catch (error) {
             if (error.status !== 401) toast(error.message, "error");
         } finally {
