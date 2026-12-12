@@ -221,13 +221,17 @@ def test_page_parameter_and_page_size_cap(db):
 
 
 @pytest.mark.parametrize("limit", [0, -1])
-def test_invalid_history_and_notification_limits(db, limit):
-    with pytest.raises(ValueError):
-        lm.get_conversation_history(db, "s", limit=limit)
+def test_invalid_notification_and_over_time_limits(db, limit):
     with pytest.raises(ValueError):
         lm.list_notifications(db, limit=limit)
+
     with pytest.raises(ValueError):
         lm.leads_over_time(db, days=limit)
+
+
+def test_negative_conversation_history_limit_rejected(db):
+    with pytest.raises(ValueError):
+        lm.get_conversation_history(db, "s", limit=-1)
 
 
 # --- 10. Database folder ----------------------------------------------------------------

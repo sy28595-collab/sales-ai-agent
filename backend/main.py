@@ -1,52 +1,105 @@
-
-
+import logging
 import os
-from dotenv import load_dotenv
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-load_dotenv()
-
-
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.database import init_db
 from backend.routes.crm import router as crm_router
+from backend.routers import chat, leads, notifications
+from backend.schemas import APIResponse
+from dotenv import load_dotenv
+load_dotenv()
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Create the SQLite tables on startup (safe to run every time).
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+    logger.info("Starting Sales AI Agent API")
     init_db()
+    logger.info("Database initialization complete")
     yield
+    logger.info("Sales AI Agent API shutdown complete")
 
 
 app = FastAPI(
     title="Sales AI Agent",
-    
     description="AI Lead Generation & Qualification System",
     version="1.0.0",
     lifespan=lifespan,
 )
 
-from fastapi.middleware.cors import CORSMiddleware
-
-
-cors_origins = os.getenv(
-    "CORS_ORIGINS",
-    "http://127.0.0.1:5500,http://localhost:5500"
-).split(",")
+cors_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "http://127.0.0.1:5500,http://localhost:5500,"
+        "http://127.0.0.1:3000,http://localhost:3000",
+    ).split(",")
+    if origin.strip()
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip() for origin in cors_origins if origin.strip()],
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# Lead Scoring and AI routes
+app.include_router(leads.router, prefix="/api/v1")
+app.include_router(notifications.router, prefix="/api/v1")
+app.include_router(chat.router, prefix="/api/v1")
 
+# CRM routes
 app.include_router(crm_router)
 
+
+@app.exception_handler(StarletteHTTPException)
+async def handle_http_exception(
+    _request: Request, exc: StarletteHTTPException
+) -> JSONResponse:
+    message = exc.detail if isinstance(exc.detail, str) else "Request failed"
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "success": False,
+            "message": message,
+            "data": None,
+            "meta": {"details": jsonable_encoder(exc.detail)}
+            if not isinstance(exc.detail, str)
+            else None,
+        },
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_error(
+    _request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={
+            "success": False,
+            "message": "Request validation failed",
+            "data": None,
+            "meta": {"errors": jsonable_encoder(exc.errors())},
+        },
+    )
+
+
 @app.get("/")
-def home():
-    return {"message": "Sales AI Agent API is running"}
+def home() -> APIResponse[dict[str, str]]:
+    return APIResponse(
+        success=True,
+        message="API is running",
+        data={"message": "Sales AI Agent API is running"},
+    )

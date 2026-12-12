@@ -1,143 +1,135 @@
 # Sales AI Agent
-### AI Lead Generation & Qualification Agent
 
-An AI-powered system designed to capture, understand, validate, qualify, and manage potential customer leads through an intelligent sales assistant and CRM dashboard.
+## Project overview
 
-## Project Overview
+This prototype captures website enquiries, scores leads using five documented fields, stores CRM records in SQLite, and generates in-app notifications for newly Hot leads. AI-generated chat responses, a CRM dashboard UI, and email/WhatsApp follow-up are not implemented.
 
-The Sales AI Agent automates the lead generation and qualification process. It interacts with potential customers, collects relevant information, extracts structured lead details, evaluates lead quality, and stores qualified leads for further management.
-
-## Technology Stack
+## Technology stack
 
 | Component | Technology |
 |---|---|
 | Frontend | HTML, CSS, JavaScript |
 | Backend | Python, FastAPI |
-| AI Integration | Google Gemini API |
+| AI integration | Not implemented |
 | Database | SQLite |
-| API Testing | Postman |
-| Version Control | Git & GitHub |
-| Frontend Deployment | Vercel |
-| Backend Deployment | Render |
+| API testing | pytest |
+| Deployment | Vercel (frontend), Render (backend) |
 
-## Project Structure
+## Development setup
+
+Requires Python 3.10 or later.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn backend.main:app --reload
+```
+
+By default, the API uses `sales_ai_agent.db` in the project root. Set `DATABASE_URL` in `.env` to use another SQLAlchemy database URL. Copy `.env.example` as a starting point and never commit real API keys.
+
+Interactive API documentation: `http://127.0.0.1:8000/docs`.
+Set a long random `ADMIN_API_KEY` in `.env` to enable CRM read/update and
+notification endpoints. The public website form only calls lead creation and
+must never receive this key.
+
+The API permits local frontend origins on ports 5500 and 3000 by default. Set
+`CORS_ORIGINS` to a comma-separated list of exact frontend origins when deploying
+or using a different development port. Set the website form's
+`sales-ai-api-base-url` meta tag in [contact.html](./frontend/contact.html)
+to the deployed API base URL ending in `/api/v1`.
+
+## Lead scoring and qualification
+
+Each of five factors contributes 20 points:
+
+- **Requirement clarity**: 20 when the service requirement is non-empty.
+- **Valid contact**: 20 when either a conventional email address or a phone number containing 7–15 digits is provided.
+- **Budget fit**: 20 when a budget is provided. No budget-fit threshold is configured.
+- **Timeline**: 20 when a timeline is provided.
+- **Purchase intent**: 20 when purchase intent is provided.
+
+Scores classify as **Hot** (80–100), **Warm** (50–79), **Nurture** (30–49), or **Disqualified** (0–29). These factors are scored on presence only, except for contact format validation. Factor points and reasons are persisted.
+
+A lead is marked qualified when it is Hot, has consent, and is not a duplicate. Newly Hot leads create an unread `high_priority_lead` in-app notification. Recalculating an already-Hot lead does not create another alert unless it first leaves the Hot category. Manual score overrides are preserved during rescoring.
+The Disqualified category keeps the lead status `disqualified` and uses the valid CRM pipeline stage `lost`; scoring does not overwrite manually advanced pipeline stages.
+
+## API routes
+
+- `POST /api/v1/leads` — create and score a lead. Accepts both nested CRM payloads
+  and the website form's flat `name`/`email`/`phone`/`company`/`service` payload.
+- `GET /api/v1/leads` and `GET /api/v1/leads/{lead_id}` — list or inspect scored
+  leads. List supports `search`, `status`, `category`, `source`, `pipeline_stage`,
+  `assigned_to`, `include_duplicates`, `sort_by`, `descending`, `limit`, and
+  `offset`; the response metadata includes `total`, `limit`, and `offset`. Requires
+  the `X-API-Key` header.
+- `PATCH /api/v1/leads/{lead_id}` — update qualification data and recalculate.
+  Requires the `X-API-Key` header.
+- `GET /api/v1/notifications?unread_only=true` — list notifications; requires
+  the `X-API-Key` header.
+- `PATCH /api/v1/notifications/{notification_id}/read` — mark a notification as
+  read; requires the `X-API-Key` header.
+
+Successful responses use `{ "success": true, "message": "...", "data": ...,
+"meta": ... }`. HTTP and request-validation errors use the same fields with
+`success: false` and `data: null`.
+
+Request/response examples and filter values are documented in [docs/api.md](./docs/api.md). OpenAPI is available at `/openapi.json`.
+
+**Security limitation:** CRM and notification routes require a server-to-server
+API key, but the public lead-submission endpoint has no rate limiting or spam
+protection. The shared key is not user identity or role-based authorization.
+Protect public submission with deployment-level abuse controls before
+production, and never embed the admin key in the static frontend.
+
+The database service layer also provides customer matching, conversation storage, assignments, notes, manual score overrides, and reporting helpers. These are Python services, not HTTP endpoints. Purchase intent and requirement clarity are currently presence-based scoring factors; there is no AI/NLP analysis.
+
+## Tests
+
+Run the test suite with:
+
+```powershell
+python -m pytest -q
+```
+
+Check Python syntax and dependency consistency with:
+
+```powershell
+python -m compileall -q backend tests
+python -m pip check
+```
+
+## Project structure
 
 ```text
 sales-ai-agent/
 ├── frontend/
-│   ├── assets/
-│   ├── css/
-│   ├── js/
-│   └── index.html
 ├── backend/
 │   ├── agent/
 │   ├── database/
 │   ├── models/
 │   ├── routes/
-│   ├── services/
-│   └── main.py
+│   ├── routers/
+│   ├── security.py
+│   └── services/
 ├── tests/
 ├── docs/
+│   └── api.md
 ├── .env.example
-├── .gitignore
 ├── README.md
 └── requirements.txt
 ```
 
-## Team Responsibilities
+## Team responsibilities
 
 | Member | Responsibility |
 |---|---|
-| Saksham | Website UI & Lead Enquiry Form |
-| Papiya Dhar | AI Sales Assistant |
-| Amisha | Lead Extraction & Data Validation |
-| Kamlesh | Lead Scoring, Qualification & Notifications |
-| Pooja | CRM Admin Dashboard & Reports |
-| Yeshna | Database & Lead Management |
-| Sandeep Yadav | Project Coordination & GitHub Management |
+| Saksham | Website UI and lead enquiry form |
+| Papiya Dhar | AI sales assistant |
+| Amisha | Lead extraction and data validation |
+| Kamlesh | Lead scoring, qualification, and notifications |
+| Pooja | CRM dashboard and reports |
+| Yeshna | Database and lead management |
+| Sandeep Yadav | Project coordination and GitHub management |
 
-## Development Setup
-
-### 1. Clone Repository
-
-```bash
-git clone https://github.com/sy28595-collab/sales-ai-agent.git
-```
-
-### 2. Open Project Folder
-
-```bash
-cd sales-ai-agent
-```
-
-### 3. Create Virtual Environment
-
-```bash
-python -m venv .venv
-```
-
-### 4. Activate Virtual Environment (Windows)
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-### 5. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 6. Configure Environment Variables
-
-Create a `.env` file in the root directory and add:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-```
-
-Never upload actual API keys or secrets to GitHub.
-
-### 7. Run Backend
-
-```bash
-uvicorn backend.main:app --reload
-```
-
-Backend API documentation:
-
-`http://127.0.0.1:8000/docs`
-
-## GitHub Branch Strategy
-
-Each developer must work only on their assigned branch.
-
-| Member | Branch |
-|---|---|
-| Saksham | feature/website |
-| Papiya Dhar | feature/ai-assistant |
-| Amisha | feature/lead-extraction |
-| Kamlesh | feature/lead-scoring |
-| Pooja | feature/crm-dashboard |
-| Yeshna | feature/database |
-
-All changes must be submitted through Pull Requests for review before merging into `main`.
-
-## Project Deadline
-
-- First Functional Version: 11 December 2026
-- Improvement Phase: 12–13 December 2026
-
-## Important Guidelines
-
-- Follow the assigned project requirements.
-- Maintain clean and organized code.
-- Test individual modules before integration.
-- Never commit directly to `main`.
-- Do not share API keys or sensitive credentials.
-- Communicate blockers and progress with the team.
-
----
-
-**Project:** Sales AI Agent  
-**Repository:** https://github.com/sy28595-collab/sales-ai-agent
+Work on assigned feature branches and submit pull requests for review before merging into `main`. Never commit API keys or other secrets.

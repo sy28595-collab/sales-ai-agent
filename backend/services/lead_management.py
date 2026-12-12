@@ -31,7 +31,6 @@ import functools
 import threading
 from datetime import datetime, timedelta, timezone
 from typing import Any
-
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -670,7 +669,10 @@ def list_leads(
     sortable = {"created_at": Lead.created_at, "score": Lead.score, "updated_at": Lead.updated_at}
     column = sortable.get(sort_by, Lead.created_at)
     query = query.order_by(column.desc() if descending else column.asc(), Lead.id.desc())
-    query = query.options(selectinload(Lead.customer)).limit(limit).offset(offset)
+    query = query.options(
+        selectinload(Lead.customer),
+        selectinload(Lead.score_factors),
+    ).limit(limit).offset(offset)
 
     return list(db.scalars(query)), total
 
@@ -1035,16 +1037,29 @@ def get_conversation_history(db: Session, session_id: str, limit: int | None = N
     """
     if limit is not None:
         limit = _to_int(limit, "limit")
-        if limit < 1:
-            raise ValueError("limit must be at least 1 (or None for all messages)")
+
+        if limit < 0:
+            raise ValueError("limit must be greater than or equal to zero")
+
+        if limit == 0:
+            return []
     conversation = get_conversation(db, session_id)
+
     if conversation is None:
         return []
-    query = select(Message).where(Message.conversation_id == conversation.id).order_by(Message.id.desc())
+
+    query = (
+        select(Message)
+        .where(Message.conversation_id == conversation.id)
+        .order_by(Message.id.desc())
+    )
+
     if limit is not None:
         query = query.limit(limit)
+
     messages = list(db.scalars(query))
     messages.reverse()
+
     return [message_to_dict(m) for m in messages]
 
 
@@ -1098,6 +1113,11 @@ def create_notification(
 
 
 def list_notifications(db: Session, unread_only: bool = False, limit: int = 50) -> list[Notification]:
+    limit = _to_int(limit, "limit")
+
+    if limit < 1:
+        raise ValueError("limit must be at least 1")
+
     limit, _ = _check_page(limit)
     query = select(Notification).order_by(Notification.id.desc()).limit(limit)
     if unread_only:

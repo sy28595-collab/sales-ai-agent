@@ -1,6 +1,35 @@
 const API_BASE_URL = window.APP_CONFIG.API_BASE_URL;
 const API_URL = `${API_BASE_URL}/leads`;
 
+function getAdminApiKey() {
+    let apiKey = sessionStorage.getItem("admin_api_key");
+
+    if (!apiKey) {
+        apiKey = prompt("Enter your Admin API Key:");
+
+        if (apiKey) {
+            sessionStorage.setItem("admin_api_key", apiKey.trim());
+        }
+    }
+
+    return apiKey;
+}
+
+async function fetchWithAdminAuth(url, options = {}) {
+    const apiKey = getAdminApiKey();
+
+    if (!apiKey) {
+        throw new Error("Admin API Key is required.");
+    }
+
+    return fetch(url, {
+        ...options,
+        headers: {
+            ...options.headers,
+            "X-API-Key": apiKey
+        }
+    });
+}
 
 // Load dashboard data
 
@@ -13,8 +42,8 @@ async function loadDashboard() {
         );
 
         const [leadsResponse, summaryResponse] = await Promise.all([
-            fetch(API_URL),
-            fetch(summaryURL)
+            fetchWithAdminAuth(API_URL),
+            fetchWithAdminAuth(summaryURL)
         ]);
 
         if (!leadsResponse.ok || !summaryResponse.ok) {
@@ -26,12 +55,18 @@ async function loadDashboard() {
         const data = leadsPayload.data ?? leadsPayload;
         const summary = summaryPayload.data ?? summaryPayload;
 
-        const uniqueLeads = data.leads.filter(
-            lead => !lead.is_duplicate
+        const leads = data.data || [];
+
+        const uniqueResults = leads.filter(
+        lead => !lead.is_duplicate
         );
 
-        displayLeads(uniqueLeads);
-        updateStatistics(uniqueLeads, data.total);
+        displayLeads(uniqueResults);
+        updateStatistics(uniqueResults, leads.length);
+        updateReports(uniqueResults);
+
+        displayLeads(uniqueResults);
+        updateStatistics(uniqueResults, leads.length);
 
         // Reports use full-dataset backend summary
         updateReports(summary);
@@ -114,7 +149,9 @@ async function searchLeads() {
         if (category) params.append("category", category);
         if (source) params.append("source", source);
 
-        const response = await fetch(`${API_URL}?${params.toString()}`);
+        const response = await fetchWithAdminAuth(
+            `${API_URL}?${params.toString()}`
+        );
 
         if (!response.ok) {
             throw new Error("Filter request failed");
@@ -122,12 +159,14 @@ async function searchLeads() {
 
         const data = await response.json();
 
-        const uniqueResults = data.leads.filter(
-            lead => !lead.is_duplicate
+        const leads = data.data || [];
+
+        const uniqueResults = leads.filter(
+        lead => !lead.is_duplicate
         );
 
         displayLeads(uniqueResults);
-        updateStatistics(uniqueResults, data.total);
+        updateStatistics(uniqueResults, leads.length);
         updateReports(uniqueResults);
 
         } catch (error) {
