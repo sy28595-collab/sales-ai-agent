@@ -25,7 +25,15 @@ def _ensure_sqlite_folder(url: str) -> None:
 
 def _make_engine(url: str):
     if not url.startswith("sqlite"):
-        return create_engine(url)
+        if url.startswith("postgres://"):
+            url = url.replace("postgres://", "postgresql+psycopg://", 1)
+        elif url.startswith("postgresql://"):
+            url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+        return create_engine(
+            url,
+            pool_pre_ping=True
+        )
 
     _ensure_sqlite_folder(url)
 
