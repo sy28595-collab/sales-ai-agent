@@ -695,3 +695,75 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
         assert warm_lead["category"] == "Warm"
         assert len(response_data(client.get("/api/v1/notifications"))) == 1
 
+
+
+def test_admin_api_key_protects_crm_dashboard_routes(monkeypatch) -> None:
+    with make_client(monkeypatch) as client:
+        created = client.post(
+            "/api/v1/leads",
+            headers={"X-API-Key": ""},
+            json={"customer": {"name": "CRM Lead"}, "consent": True},
+        )
+        assert created.status_code == 201
+        lead_id = response_data(created)["id"]
+
+        protected = [
+            ("patch", f"/api/v1/leads/{lead_id}/status", {"status": "in_progress"}),
+            ("post", f"/api/v1/leads/{lead_id}/assign", {"assigned_to": "Priya"}),
+            ("post", f"/api/v1/leads/{lead_id}/notes", {"content": "Called"}),
+            ("get", "/api/v1/dashboard/summary", None),
+            ("get", "/api/v1/dashboard/reports", None),
+        ]
+        for method, url, body in protected:
+            for key in ("", "wrong"):
+                kwargs = {"headers": {"X-API-Key": key}}
+                if body is not None:
+                    kwargs["json"] = body
+                response = getattr(client, method)(url, **kwargs)
+                assert response.status_code == 401, (method, url, key)
+
+        # Nothing was changed by the rejected requests.
+        lead = response_data(client.get(f"/api/v1/leads/{lead_id}"))
+        assert lead["assigned_to"] is None
+
+        # With the admin key, the same routes work.
+        assert client.patch(
+            f"/api/v1/leads/{lead_id}/status",
+            json={"status": "in_progress", "changed_by": "Admin"},
+        ).status_code == 200
+        assert client.post(
+            f"/api/v1/leads/{lead_id}/assign",
+            json={"assigned_to": "Priya", "assigned_by": "Admin"},
+        ).status_code == 200
+        assert client.post(
+            f"/api/v1/leads/{lead_id}/notes",
+            json={"content": "Called", "author": "Admin"},
+        ).status_code == 200
+        assert client.get("/api/v1/dashboard/summary").status_code == 200
+        assert client.get("/api/v1/dashboard/reports").status_code == 200
+
+
+def test_list_leads_filters_by_pipeline_stage(monkeypatch) -> None:
+    with make_client(monkeypatch) as client:
+        ids = [
+            response_data(
+                client.post(
+                    "/api/v1/leads",
+                    json={"customer": {"name": f"Stage Lead {n}"}, "consent": True},
+                )
+            )["id"]
+            for n in range(3)
+        ]
+        db = connection.SessionLocal()
+        try:
+            lead_management.update_pipeline_stage(db, ids[1], "proposal")
+        finally:
+            db.close()
+
+        response = client.get("/api/v1/leads", params={"pipeline_stage": "proposal"})
+        assert response.status_code == 200
+        assert [lead["id"] for lead in response_data(response)] == [ids[1]]
+        assert response.json()["meta"]["total"] == 1
+
+        invalid = client.get("/api/v1/leads", params={"pipeline_stage": "not-a-stage"})
+        assert invalid.status_code == 422
