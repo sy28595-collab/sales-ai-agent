@@ -29,10 +29,7 @@ def create_crm_lead(
     return lead_management.lead_to_dict(lead)
 
 
-@router.patch(
-    "/leads/{lead_id}/status",
-    dependencies=ADMIN_ONLY
-)
+@router.patch("/leads/{lead_id}/status", dependencies=ADMIN_ONLY)
 def update_crm_lead_status(
     lead_id: int,
     data: dict,
@@ -56,10 +53,7 @@ def update_crm_lead_status(
         )
 
 
-@router.post(
-    "/leads/{lead_id}/assign",
-    dependencies=ADMIN_ONLY
-)
+@router.post("/leads/{lead_id}/assign", dependencies=ADMIN_ONLY)
 def assign_crm_lead(
     lead_id: int,
     data: dict,
@@ -83,10 +77,7 @@ def assign_crm_lead(
         )
 
 
-@router.post(
-    "/leads/{lead_id}/notes",
-    dependencies=ADMIN_ONLY
-)
+@router.post("/leads/{lead_id}/notes", dependencies=ADMIN_ONLY)
 def add_crm_lead_note(
     lead_id: int,
     data: dict,
@@ -109,20 +100,14 @@ def add_crm_lead_note(
         )
 
 
-@router.get(
-    "/dashboard/summary",
-    dependencies=ADMIN_ONLY
-)
+@router.get("/dashboard/summary", dependencies=ADMIN_ONLY)
 def get_crm_dashboard_summary(
     db: Session = Depends(get_db)
 ):
     return lead_management.get_dashboard_summary(db)
 
 
-@router.get(
-    "/dashboard/reports",
-    dependencies=ADMIN_ONLY
-)
+@router.get("/dashboard/reports", dependencies=ADMIN_ONLY)
 def get_crm_dashboard_reports(
     db: Session = Depends(get_db)
 ):
