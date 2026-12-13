@@ -78,10 +78,10 @@
     
     <select id="categoryFilter">
         <option value="">All Categories</option>
-        <option value="hot">Hot</option>
-        <option value="warm">Warm</option>
-        <option value="nurture">Nurture</option>
-        <option value="disqualified">Disqualified</option>
+        <option value="Hot">Hot</option>
+        <option value="Warm">Warm</option>
+        <option value="Nurture">Nurture</option>
+        <option value="Disqualified">Disqualified</option>
     </select>
 
     <select id="sourceFilter">
@@ -103,12 +103,14 @@
                                 <th>Source</th>
                                 <th>Status</th>
                                 <th>Category</th>
+                                <th>Assigned To</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
 
                         <tbody id="leadTableBody">
                             <tr>
-                                <td colspan="5">Loading leads...</td>
+                                <td colspan="7">Loading leads...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -134,6 +136,11 @@
                         <h3>Lead Sources</h3>
                         <p id="sourceCount">0</p>
                     </div>
+
+                    <div class="card">
+                        <h3>Converted Leads</h3>
+                        <p id="reportConverted">0</p>
+                    </div>
                 </div>
 
                 <div class="report-container">
@@ -142,6 +149,9 @@
 
                     <h3>Category-wise Report</h3>
                     <div id="categoryReport"></div>
+
+                    <h3>Status-wise Report</h3>
+                    <div id="statusReport"></div>
 
                     <h3>Pipeline Report</h3>
                     <div id="pipelineReport"></div>

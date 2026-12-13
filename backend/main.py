@@ -1,8 +1,11 @@
 import logging
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -13,9 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from backend.database import init_db
 from backend.routes.crm import router as crm_router
 from backend.routers import chat, leads, notifications
-from backend.schemas import APIResponse
-from dotenv import load_dotenv
-load_dotenv()
+
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
 logger = logging.getLogger(__name__)
 
@@ -97,9 +98,9 @@ async def handle_validation_error(
 
 
 @app.get("/")
-def home() -> APIResponse[dict[str, str]]:
-    return APIResponse(
-        success=True,
-        message="API is running",
-        data={"message": "Sales AI Agent API is running"},
-    )
+def home():
+    return {
+        "success": True,
+        "message": "API is running",
+        "data": {"message": "Sales AI Agent API is running"},
+    }   

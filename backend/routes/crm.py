@@ -4,12 +4,18 @@ from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.services import lead_management
+from backend.services.lead_scoring import calculate_score, apply_score
+from backend.security import require_admin_api_key
 
 
-router = APIRouter(prefix="/api/v1", tags=["CRM"])
+router = APIRouter(
+    prefix="/api/v1",
+    tags=["CRM"],
+    dependencies=[Depends(require_admin_api_key)]
+)
 
 
-@router.post("/leads")
+@router.post("/crm/leads")
 def create_crm_lead(
     data: dict,
     db: Session = Depends(get_db)
@@ -20,13 +26,18 @@ def create_crm_lead(
             data=data,
             created_by="crm_dashboard"
         )
+
+        result = calculate_score(lead)
+        apply_score(db, lead, result)
+
+        db.commit()
+        db.refresh(lead)
+
         return lead_management.lead_to_dict(lead)
 
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.patch("/leads/{lead_id}/status")
@@ -46,10 +57,7 @@ def update_crm_lead_status(
         return lead_management.lead_to_dict(lead)
 
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.post("/leads/{lead_id}/assign")
@@ -69,10 +77,7 @@ def assign_crm_lead(
         return lead_management.lead_to_dict(lead)
 
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.post("/leads/{lead_id}/notes")
@@ -91,8 +96,36 @@ def add_crm_lead_note(
         return lead_management.note_to_dict(note)
 
     except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+
+@router.get("/leads/{lead_id}")
+def get_crm_lead_details(
+    lead_id: int,
+    db: Session = Depends(get_db)
+):
+    try:
+        result = lead_management.get_lead_details(
+            db=db,
+            lead_id=lead_id
+        )
+
+        notes = lead_management.get_notes(
+            db=db,
+            lead_id=lead_id
+        )
+
+        result["notes"] = [
+            lead_management.note_to_dict(note)
+            for note in notes
+        ]
+
+        return result
+
+    except ValueError as error:
         raise HTTPException(
-            status_code=400,
+            status_code=404,
             detail=str(error)
         )
 

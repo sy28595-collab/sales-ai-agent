@@ -1,7 +1,9 @@
 from datetime import datetime, timezone
 from typing import Any, Generic, Literal, TypeVar
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
 
 T = TypeVar("T")
 
@@ -51,7 +53,6 @@ class LeadCreate(BaseModel):
             data["service_requirement"] = service
         return data
 
-
 class LeadUpdate(BaseModel):
     consent: bool | None = None
     service_requirement: str | None = None
@@ -61,7 +62,14 @@ class LeadUpdate(BaseModel):
     purchase_intent: str | None = Field(default=None, max_length=50)
     decision_role: str | None = Field(default=None, max_length=100)
     message: str | None = None
-
+    status: Literal[
+        "new",
+        "in_progress",
+        "qualified",
+        "disqualified",
+        "converted",
+        "closed"
+    ] | None = None
 
 class CustomerRead(CustomerCreate):
     model_config = ConfigDict(from_attributes=True)
@@ -78,6 +86,16 @@ class ScoreFactorRead(BaseModel):
     points: int
     max_points: int
     reason: str | None
+
+
+class NoteRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    lead_id: int | None = None
+    author: str | None = None
+    content: str
+    created_at: datetime
 
 
 class LeadRead(BaseModel):
@@ -105,6 +123,7 @@ class LeadRead(BaseModel):
     is_duplicate: bool
     duplicate_of_id: int | None
     score_factors: list[ScoreFactorRead]
+    notes: list[NoteRead] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 

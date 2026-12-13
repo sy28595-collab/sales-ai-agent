@@ -64,6 +64,7 @@ def list_leads(
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ) -> APIResponse[list[LeadRead]]:
+
     filters = (
         (lead_status, LEAD_STATUSES, "status"),
         (category, LEAD_CATEGORIES, "category"),
@@ -77,28 +78,33 @@ def list_leads(
                 status_code=422,
                 detail=f"Invalid {field_name} '{value}'. Allowed values: {allowed}",
             )
+    try:
+        leads, total = lead_management.list_leads(
+            db,
+            status=lead_status,
+            category=category,
+            source=source,
+            pipeline_stage=pipeline_stage,
+            assigned_to=assigned_to,
+            search=search,
+            include_duplicates=include_duplicates,
+            sort_by=sort_by,
+            descending=descending,
+            limit=limit,
+            offset=offset,
+        )
 
-    leads, total = lead_management.list_leads(
-        db,
-        status=lead_status,
-        category=category,
-        source=source,
-        pipeline_stage=pipeline_stage,
-        assigned_to=assigned_to,
-        search=search,
-        include_duplicates=include_duplicates,
-        sort_by=sort_by,
-        descending=descending,
-        limit=limit,
-        offset=offset,
-    )
-    return APIResponse[list[LeadRead]](
-        success=True,
-        message="Leads retrieved successfully",
-        data=leads,
-        meta={"total": total, "limit": limit, "offset": offset},
-    )
+        return APIResponse[list[LeadRead]](
+            success=True,
+            message="Leads retrieved successfully",
+            data=leads,
+            meta={"total": total, "limit": limit, "offset": offset},
+        )
 
+    except Exception:
+        import logging
+        logging.exception("ERROR IN GET /api/v1/leads")
+        raise
 
 @router.get(
     "/{lead_id}",
@@ -108,9 +114,14 @@ def list_leads(
 def get_lead(
     lead_id: int, db: Session = Depends(get_db)
 ) -> APIResponse[LeadRead]:
-    lead = lead_management.get_lead(db, lead_id)
-    if lead is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lead not found")
+    try:
+        lead = lead_management.get_lead_details(db, lead_id)
+    except lead_management.LeadNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Lead not found",
+        ) from error
+
     return APIResponse[LeadRead](
         success=True,
         message="Lead retrieved successfully",

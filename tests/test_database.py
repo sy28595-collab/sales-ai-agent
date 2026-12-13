@@ -59,13 +59,16 @@ def test_app_startup_creates_file_database(tmp_path):
         "print(sorted(inspect(engine).get_table_names()))\n"
     )
     root = Path(__file__).resolve().parent.parent
-    env = {**os.environ, "DATABASE_URL": f"sqlite:///{db_file}"}
+    env = {
+    **os.environ,
+    "DATABASE_URL": f"sqlite:///{db_file.as_posix()}"
+}
     result = subprocess.run(
         [sys.executable, "-c", script], cwd=root, env=env, capture_output=True, text=True, timeout=60
     )
     assert result.returncode == 0, result.stderr
     assert "leads" in result.stdout and "messages" in result.stdout
-    assert db_file.exists()
+    assert db_file.exists(), result.stdout
 
 
 # --- normalisation ----------------------------------------------------------
