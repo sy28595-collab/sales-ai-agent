@@ -1,194 +1,111 @@
+import logging
+import os
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Depends
+from dotenv import load_dotenv
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy.orm import Session
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.database import init_db
-from backend.database.connection import get_db
-from backend.schemas import LeadRequest
+from backend.routes.crm import router as crm_router
+from backend.routes.conversation import router as conversation_router
+from backend.routers import chat, leads, notifications
+from backend.routers.lead_extraction import router as lead_extraction_router
+from backend.schemas import APIResponse
 
-from backend.services.lead_extraction import (
-    extract_lead,
-    GeminiConfigurationError,
-    LeadExtractionError,
+load_dotenv()
+
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper()
 )
-
-from backend.services.validation import validate_lead
-from backend.services.missing_information import detect_missing_information
-
-from backend.services.lead_management import (
-    find_duplicate_lead,
-    create_lead,
-    lead_to_dict,
-)
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+    logger.info("Starting Sales AI Agent API")
     init_db()
+    logger.info("Database initialization complete")
     yield
+    logger.info("Sales AI Agent API shutdown complete")
 
 
 app = FastAPI(
     title="Sales AI Agent",
-    description="AI Lead Generation, Extraction and Qualification System",
+    description="AI Lead Generation & Qualification System",
     version="1.0.0",
     lifespan=lifespan,
 )
 
+cors_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "http://127.0.0.1:5500,http://localhost:5500,"
+        "http://127.0.0.1:3000,http://localhost:3000",
+    ).split(",")
+    if origin.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(leads.router, prefix="/api/v1")
+app.include_router(lead_extraction_router, prefix="/api/v1")
+app.include_router(notifications.router, prefix="/api/v1")
+app.include_router(chat.router, prefix="/api/v1")
+app.include_router(crm_router)
+app.include_router(conversation_router)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def handle_http_exception(
+    _request: Request, exc: StarletteHTTPException
+) -> JSONResponse:
+    message = exc.detail if isinstance(exc.detail, str) else "Request failed"
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "success": False,
+            "message": message,
+            "data": None,
+            "meta": {"details": jsonable_encoder(exc.detail)}
+            if not isinstance(exc.detail, str)
+            else None,
+        },
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_error(
+    _request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={
+            "success": False,
+            "message": "Request validation failed",
+            "data": None,
+            "meta": {"errors": jsonable_encoder(exc.errors())},
+        },
+    )
+
 
 @app.get("/")
-def home():
-    return {
-        "message": "Sales AI Agent API is running"
-    }
-
-
-@app.get("/health")
-def health_check():
-    return {
-        "status": "healthy"
-    }
-
-
-@app.post("/api/v1/leads/extract")
-def extract_and_save_lead(
-    request: LeadRequest,
-    db: Session = Depends(get_db),
-):
-    try:
-        if not request.conversation or not request.conversation.strip():
-            return JSONResponse(
-                status_code=400,
-                content={
-                    "success": False,
-                    "message": "Conversation cannot be empty",
-                    "data": None,
-                    "error": {
-                        "code": "INVALID_INPUT",
-                        "details": "Please provide a valid conversation."
-                    }
-                },
-            )
-
-        # Extract lead using Gemini
-        result = extract_lead(request.conversation)
-        lead_data = result["lead"]
-
-        # Validate extracted information
-        validation_errors = validate_lead(lead_data)
-        missing_info = detect_missing_information(lead_data)
-
-        if validation_errors:
-            return JSONResponse(
-                status_code=422,
-                content={
-                    "success": False,
-                    "message": "Lead validation failed",
-                    "data": {
-                        "lead": lead_data,
-                        "validation_errors": validation_errors,
-                        "missing_information": missing_info,
-                    },
-                    "error": {
-                        "code": "VALIDATION_ERROR",
-                        "details": validation_errors,
-                    },
-                },
-            )
-
-        # Check duplicate in database
-        duplicate_lead = find_duplicate_lead(
-            db,
-            email=lead_data.get("email"),
-            phone=lead_data.get("phone"),
-        )
-
-        # Map extraction fields to database fields
-        database_data = {
-            "name": lead_data.get("name"),
-            "email": lead_data.get("email"),
-            "phone": lead_data.get("phone"),
-            "company": lead_data.get("company"),
-            "business_type": lead_data.get("business_type"),
-            "source": "chat",
-            "consent": False,
-            "service_requirement": lead_data.get("requirement"),
-            "budget": lead_data.get("budget"),
-            "timeline": lead_data.get("timeline"),
-            "urgency": lead_data.get("urgency"),
-            "purchase_intent": lead_data.get("purchase_intent"),
-            "decision_role": lead_data.get("decision_role"),
-            "message": request.conversation,
-            "missing_fields": missing_info.get("missing_fields", []),
-        }
-
-        # Save through Yeshna's database service
-        saved_lead = create_lead(
-            db,
-            database_data,
-            created_by="Amisha - Lead Extraction",
-        )
-
-        return {
-            "success": True,
-            "message": "Lead extracted and saved successfully",
-            "data": {
-                "lead": lead_to_dict(saved_lead),
-                "extraction": lead_data,
-                "duplicate_check": {
-                    "duplicate": duplicate_lead is not None,
-                    "duplicate_of_id": (
-                        duplicate_lead.id if duplicate_lead else None
-                    ),
-                    "database_duplicate_flag": saved_lead.is_duplicate,
-                },
-                "missing_information": missing_info,
-            },
-            "error": None,
-        }
-
-    except GeminiConfigurationError as error:
-        return JSONResponse(
-            status_code=503,
-            content={
-                "success": False,
-                "message": "Gemini API is not configured",
-                "data": None,
-                "error": {
-                    "code": "GEMINI_CONFIGURATION_ERROR",
-                    "details": str(error),
-                },
-            },
-        )
-
-    except LeadExtractionError as error:
-        return JSONResponse(
-            status_code=502,
-            content={
-                "success": False,
-                "message": "Lead extraction failed",
-                "data": None,
-                "error": {
-                    "code": "EXTRACTION_ERROR",
-                    "details": str(error),
-                },
-            },
-        )
-
-    except Exception as error:
-        db.rollback()
-
-        return JSONResponse(
-            status_code=500,
-            content={
-                "success": False,
-                "message": "Lead processing failed",
-                "data": None,
-                "error": {
-                    "code": "INTERNAL_SERVER_ERROR",
-                    "details": str(error),
-                },
-            },
-        )
+def home() -> APIResponse[dict[str, str]]:
+    return APIResponse(
+        success=True,
+        message="API is running",
+        data={"message": "Sales AI Agent API is running"},
+    )
