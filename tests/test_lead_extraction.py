@@ -165,7 +165,12 @@ def test_gemini_configuration_error_is_mapped_to_503(client, monkeypatch):
 
 
 def test_existing_application_routes_remain_registered(client):
-    paths = {route.path for route in app.routes}
+    response = client.get("/openapi.json")
+
+    assert response.status_code == 200
+
+    paths = set(response.json()["paths"].keys())
+
     assert "/api/v1/leads/extract" in paths
     assert "/api/v1/leads" in paths
     assert "/api/v1/chat/message" in paths
