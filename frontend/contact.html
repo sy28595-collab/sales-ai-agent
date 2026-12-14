@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact - SalesAI Agent</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/chat-widget.css">
 </head>
 <body>
     <header>
@@ -16,53 +17,84 @@
                 <li><a href="services.html">Services</a></li>
                 <li><a href="contact.html" class="active">Contact</a></li>
                 <li><a href="contact.html" class="btn-nav">Get a Quote</a></li>
-                <li><button id="theme-toggle">🌙 Dark</button></li>
+                <li><button id="theme-toggle" type="button">🌙 Dark</button></li>
             </ul>
         </nav>
     </header>
 
-    <div class="container">
+    <main class="container">
         <div class="form-box">
             <h1>Get a Quote</h1>
-            <p>Tell us about your business, our AI will contact you.</p>
+            <p>Tell us about your business so our team can review your enquiry.</p>
 
             <form id="leadForm">
-                <label>Full Name *</label>
-                <input type="text" placeholder="e.g. Saksham Sharma" required>
+                <label for="lead-name">Full Name *</label>
+                <input id="lead-name" type="text" name="name" maxlength="150" placeholder="e.g. Saksham Sharma" required>
 
-                <label>Email *</label>
-                <input type="email" placeholder="you@company.com" required>
+                <label for="lead-email">Email *</label>
+                <input id="lead-email" type="email" name="email" maxlength="255" placeholder="you@company.com" required>
 
-                <label>Phone *</label>
-                <input type="tel" placeholder="+91 98765 43210" required>
+                <label for="lead-phone">Phone *</label>
+                <input id="lead-phone" type="tel" name="phone" maxlength="30" placeholder="+91 98765 43210" required>
 
-                <label>Company Name</label>
-                <input type="text" placeholder="Your Company">
+                <label for="lead-company">Company Name</label>
+                <input id="lead-company" type="text" name="company" maxlength="200" placeholder="Your Company">
 
-                <label>Service Needed *</label>
-                <select required>
+                <label for="lead-service">Service Needed *</label>
+                <select id="lead-service" name="service" required>
                     <option value="">Select a service</option>
-                    <option>AI Lead Capture</option>
-                    <option>AI Chat Assistant</option>
-                    <option>Lead Scoring</option>
-                    <option>Auto Follow-up</option>
+                    <option value="AI Lead Capture">AI Lead Capture</option>
+                    <option value="AI Chat Assistant">AI Chat Assistant</option>
+                    <option value="Lead Scoring">Lead Scoring</option>
+                    <option value="Auto Follow-up">Auto Follow-up</option>
                 </select>
 
-                <label>Message</label>
-                <textarea rows="4" placeholder="Tell us about your requirement..."></textarea>
+                <label for="lead-message">Message</label>
+                <textarea id="lead-message" name="message" rows="4" placeholder="Tell us about your requirement..."></textarea>
 
                 <div class="checkbox-row">
-                    <input type="checkbox" required>
-                    <span>I agree to be contacted about SalesAI services.</span>
+                    <input id="lead-consent" type="checkbox" name="consent" value="true" required>
+                    <label for="lead-consent">I agree to be contacted about SalesAI services.</label>
                 </div>
 
                 <button type="submit">Submit Lead →</button>
             </form>
-            <p id="form-msg" style="margin-top:15px; color:green; font-weight:bold;"></p>
+            <p id="form-msg" role="status" aria-live="polite" style="margin-top:15px;font-weight:bold;"></p>
         </div>
-    </div>
+    </main>
 
     <footer><p>© 2026 SalesAI Agent | Project 01 - AI Lead Generation</p></footer>
+
+    <!-- AI sales assistant -->
+    <button class="chat-toggle" id="chat-toggle" type="button"
+        aria-label="Open AI sales assistant" aria-expanded="false">💬</button>
+    <section class="chat-window" id="chat-window"
+        aria-label="AI sales assistant" aria-hidden="true">
+        <header class="chat-header">
+            <div>
+                <strong>SalesAI Assistant</strong>
+                <span>Usually replies in a few seconds</span>
+            </div>
+            <button class="chat-close" id="chat-close" type="button"
+                aria-label="Close chat">×</button>
+        </header>
+        <div class="chat-messages" id="chat-messages" aria-live="polite" aria-relevant="additions">
+            <div class="chat-message assistant-message">
+                Hi! I’m the SalesAI assistant. How can I help with your business requirements?
+            </div>
+        </div>
+        <p class="chat-status" id="chat-status" role="status" aria-live="polite"></p>
+        <form class="chat-input-area" id="chat-form">
+            <label class="visually-hidden" for="chat-input">Your message</label>
+            <input id="chat-input" name="message" type="text" maxlength="4000"
+                placeholder="Type your message..." autocomplete="off" required>
+            <button id="chat-send" type="submit">Send</button>
+        </form>
+        <p class="chat-disclaimer">Please do not share passwords or sensitive personal information.</p>
+    </section>
+
+    <script src="config.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/chat-widget.js"></script>
 </body>
 </html>

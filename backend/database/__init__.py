@@ -1,4 +1,4 @@
-"""Database package. Import from here: `from backend.database import get_db, init_db`."""
+"""Database package exports."""
 
 from backend.database.connection import (
     DATABASE_URL,

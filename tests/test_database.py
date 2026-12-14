@@ -59,13 +59,16 @@ def test_app_startup_creates_file_database(tmp_path):
         "print(sorted(inspect(engine).get_table_names()))\n"
     )
     root = Path(__file__).resolve().parent.parent
-    env = {**os.environ, "DATABASE_URL": f"sqlite:///{db_file}"}
+    env = {
+    **os.environ,
+    "DATABASE_URL": f"sqlite:///{db_file.as_posix()}"
+}
     result = subprocess.run(
         [sys.executable, "-c", script], cwd=root, env=env, capture_output=True, text=True, timeout=60
     )
     assert result.returncode == 0, result.stderr
     assert "leads" in result.stdout and "messages" in result.stdout
-    assert db_file.exists()
+    assert db_file.exists(), result.stdout
 
 
 # --- normalisation ----------------------------------------------------------
@@ -110,6 +113,15 @@ def test_duplicate_by_phone_last_10_digits(db):
     assert second.is_duplicate is True
     # Existing name is kept, not overwritten
     assert second.customer.name == "Test Customer"
+
+
+def test_different_service_requirement_is_not_a_duplicate(db):
+    first = lm.create_lead(db, {"email": "services@test.com", "service_requirement": "Website"})
+    second = lm.create_lead(db, {"email": "services@test.com", "service_requirement": "Mobile app"})
+    assert second.is_duplicate is False
+    same_service = lm.create_lead(db, {"email": "services@test.com", "service_requirement": "Website"})
+    assert same_service.is_duplicate is True
+    assert same_service.duplicate_of_id == first.id
 
 
 def test_existing_customer_missing_fields_are_filled(db):
@@ -232,6 +244,9 @@ def test_conversation_history_and_linking(db):
     assert [m["content"] for m in lm.get_conversation_history(db, "sess-1", limit=2)] == [
         "Sure! What is your budget?", "Around 2 lakh",
     ]
+    assert lm.get_conversation_history(db, "sess-1", limit=0) == []
+    with pytest.raises(ValueError, match="limit"):
+        lm.get_conversation_history(db, "sess-1", limit=-1)
     assert lm.get_conversation_history(db, "unknown") == []
 
     lead = lm.create_lead(db, {**FORM_LEAD, "source": "chat"})
@@ -256,6 +271,8 @@ def test_notifications(db):
     assert lm.count_unread_notifications(db) == 2
     lm.mark_notification_read(db, n.id)
     assert [x.title for x in lm.list_notifications(db, unread_only=True)] == ["Info"]
+    with pytest.raises(ValueError, match="limit"):
+        lm.list_notifications(db, limit=0)
     with pytest.raises(ValueError):
         lm.create_notification(db, "x", type="spam")
 

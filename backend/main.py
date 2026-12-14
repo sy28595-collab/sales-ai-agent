@@ -15,8 +15,8 @@ from backend.database import init_db
 from backend.routes.crm import router as crm_router
 from backend.routes.conversation import router as conversation_router
 from backend.routers import chat, leads, notifications
-from backend.routers.lead_extraction import router as lead_extraction_router
 from backend.schemas import APIResponse
+from backend.routers.lead_extraction import router as lead_extraction_router
 
 load_dotenv()
 
@@ -61,12 +61,11 @@ app.add_middleware(
 )
 
 app.include_router(leads.router, prefix="/api/v1")
-app.include_router(lead_extraction_router, prefix="/api/v1")
 app.include_router(notifications.router, prefix="/api/v1")
 app.include_router(chat.router, prefix="/api/v1")
 app.include_router(crm_router)
 app.include_router(conversation_router)
-
+app.include_router(lead_extraction_router, prefix="/api/v1")
 
 @app.exception_handler(StarletteHTTPException)
 async def handle_http_exception(

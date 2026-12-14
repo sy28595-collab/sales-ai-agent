@@ -3,8 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Lead Generation & Qualification Agent</title>
+    <title>AI Lead Generation &amp; Qualification Agent</title>
+
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/chat-widget.css">
 </head>
 <body>
     <header>
@@ -22,31 +24,44 @@
     </header>
 
     <section class="hero">
-        <h1>AI Lead Generation & Qualification Agent</h1>
-        <p>Capture, Qualify & Convert Leads Automatically with AI</p>
-        <p class="hero-sub">Our AI Sales Assistant talks to your customers, validates their details and sends only hot leads to your CRM.</p>
+        <h1>AI Lead Generation &amp; Qualification Agent</h1>
+        <p>Capture, Qualify &amp; Prioritize Leads Automatically</p>
+        <p class="hero-sub">
+            Collect customer enquiries, store conversations and qualify leads
+            using transparent AI-powered scoring factors.
+        </p>
         <a href="contact.html" class="btn-primary">Get a Quote →</a>
         <a href="services.html" class="btn-secondary">Explore Services</a>
     </section>
 
     <section class="features">
         <h2>How It Works</h2>
+
         <div class="cards">
             <div class="card">
                 <h3>1. Capture Lead</h3>
-                <p>Customer fills enquiry form on website.</p>
+                <p>Customers submit their enquiries through the website form.</p>
             </div>
+
             <div class="card">
-                <h3>2. AI Assistant Chats</h3>
-                <p>Gemini AI asks smart questions & collects details.</p>
+                <h3>2. AI Assistant Chat</h3>
+                <p>AI-powered assistant helps customers with their business requirements.</p>
             </div>
+
             <div class="card">
                 <h3>3. Auto Qualification</h3>
-                <p>Lead is scored & categorized as Hot / Warm / Cold.</p>
+                <p>
+                    Leads are scored and categorized as Hot, Warm, Nurture
+                    or Disqualified based on submitted information.
+                </p>
             </div>
+
             <div class="card">
                 <h3>4. CRM Dashboard</h3>
-                <p>Admin sees all leads in one dashboard.</p>
+                <p>
+                    Backend CRM services support lead management, assignments,
+                    notifications and reporting.
+                </p>
             </div>
         </div>
     </section>
@@ -55,6 +70,47 @@
         <p>© 2026 SalesAI Agent | Project 01 - AI Lead Generation</p>
     </footer>
 
+    <!-- Chatbot Widget -->
+    <button class="chat-toggle" id="chat-toggle"
+        type="button" aria-label="Open AI sales assistant"
+        aria-expanded="false">💬</button>
+
+    <section class="chat-window" id="chat-window"
+        aria-label="AI sales assistant" aria-hidden="true">
+
+        <header class="chat-header">
+            <div>
+                <strong>SalesAI Assistant</strong>
+                <span>Usually replies in a few seconds</span>
+            </div>
+            <button class="chat-close" id="chat-close"
+                type="button" aria-label="Close chat">×</button>
+        </header>
+
+        <div class="chat-messages" id="chat-messages" aria-live="polite">
+            <div class="chat-message assistant-message">
+                Hi! I’m the SalesAI assistant. How can I help with your business requirements?
+            </div>
+        </div>
+
+        <p class="chat-status" id="chat-status" role="status"></p>
+
+        <form class="chat-input-area" id="chat-form">
+            <label class="visually-hidden" for="chat-input">Your message</label>
+            <input id="chat-input" name="message" type="text"
+                maxlength="4000" placeholder="Type your message..."
+                autocomplete="off" required>
+            <button id="chat-send" type="submit">Send</button>
+        </form>
+
+        <p class="chat-disclaimer">
+            Please do not share passwords or sensitive personal information.
+        </p>
+    </section>
+
+    <!-- JavaScript -->
+    <script src="config.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/chat-widget.js"></script>
 </body>
 </html>

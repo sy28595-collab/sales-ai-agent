@@ -1,8 +1,13 @@
-// Dark/Light Mode Toggle
+// Shared API configuration and site interactions.
+const API_BASE_URL = (
+    window.APP_CONFIG?.API_BASE_URL
+    || document.querySelector('meta[name="sales-ai-api-base-url"]')?.content
+    || 'http://127.0.0.1:8000/api/v1'
+).trim().replace(/\/+$/, '');
+
 const toggleBtn = document.getElementById('theme-toggle');
 const body = document.body;
 
-// Pehle se saved theme check karo
 if (localStorage.getItem('theme') === 'dark') {
     body.classList.add('dark');
     if (toggleBtn) toggleBtn.textContent = '☀️';
@@ -11,57 +16,60 @@ if (localStorage.getItem('theme') === 'dark') {
 if (toggleBtn) {
     toggleBtn.addEventListener('click', () => {
         body.classList.toggle('dark');
-        if (body.classList.contains('dark')) {
-            toggleBtn.textContent = '☀️';
-            localStorage.setItem('theme', 'dark');
-        } else {
-            toggleBtn.textContent = '🌙';
-            localStorage.setItem('theme', 'light');
-        }
+        const isDark = body.classList.contains('dark');
+        toggleBtn.textContent = isDark ? '☀️' : '🌙';
+        localStorage.setItem('theme', isDark ? 'dark' : 'light');
     });
 }
 
-// Lead Form - Connected to FastAPI
 const leadForm = document.getElementById('leadForm');
+
 if (leadForm) {
-    leadForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
+    leadForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
 
-        const inputs = leadForm.querySelectorAll('input, select, textarea');
-        const data = {
-            name: inputs[0].value,
-            email: inputs[1].value,
-            phone: inputs[2].value,
-            company: inputs[3].value,
-            service: leadForm.querySelector('select').value,
-            message: leadForm.querySelector('textarea').value,
-            consent: true
-        };
+        const messageElement = document.getElementById('form-msg');
+        const submitButton = leadForm.querySelector('button[type="submit"]');
+        const formData = new FormData(leadForm);
+        const payload = Object.fromEntries(formData.entries());
 
-        const msg = document.getElementById('form-msg');
-        msg.textContent = 'Sending...';
-        msg.style.color = 'orange';
+        payload.consent = formData.has('consent');
+        payload.source = 'website_form';
+
+        if (messageElement) {
+            messageElement.textContent = 'Sending your enquiry...';
+            messageElement.style.color = 'orange';
+        }
+        if (submitButton) submitButton.disabled = true;
 
         try {
-            const res = await fetch('http://127.0.0.1:8000/api/v1/leads', {
+            const response = await fetch(`${API_BASE_URL}/leads`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
+                body: JSON.stringify(payload)
             });
 
-            const result = await res.json();
-
-            if (result.success) {
-                msg.textContent = '✅ Thank you! Your lead has been saved.';
-                msg.style.color = 'green';
-                leadForm.reset();
-            } else {
-                msg.textContent = '❌ ' + result.message;
-                msg.style.color = 'red';
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) {
+                const detail = result.message || result.detail;
+                const errorMessage = typeof detail === 'string'
+                    ? detail
+                    : 'Please check your details and try again.';
+                throw new Error(errorMessage);
             }
-        } catch (err) {
-            msg.textContent = '❌ Backend is not running. Please start FastAPI server.';
-            msg.style.color = 'red';
+
+            if (messageElement) {
+                messageElement.textContent = 'Thank you! Your enquiry has been submitted successfully.';
+                messageElement.style.color = 'green';
+            }
+            leadForm.reset();
+        } catch (error) {
+            if (messageElement) {
+                messageElement.textContent = error.message || 'Unable to submit your enquiry. Please try again.';
+                messageElement.style.color = 'red';
+            }
+        } finally {
+            if (submitButton) submitButton.disabled = false;
         }
     });
 }
