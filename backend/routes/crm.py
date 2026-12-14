@@ -45,6 +45,8 @@ def update_crm_lead_status(
         )
         return lead_management.lead_to_dict(lead)
 
+    except lead_management.LeadNotFoundError:
+        raise HTTPException(status_code=404, detail="Lead not found")
     except ValueError as error:
         raise HTTPException(
             status_code=400,
@@ -68,6 +70,8 @@ def assign_crm_lead(
             assigned_by=data.get("assigned_by"),
             reason=data.get("reason")
         )
+    except lead_management.LeadNotFoundError:
+        raise HTTPException(status_code=404, detail="Lead not found")
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
@@ -89,6 +93,8 @@ def add_crm_lead_note(
             content=data.get("content"),
             author=data.get("author")
         )
+    except lead_management.LeadNotFoundError:
+        raise HTTPException(status_code=404, detail="Lead not found")
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
