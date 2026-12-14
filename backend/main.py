@@ -41,7 +41,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS Configuration
 cors_origins = [
     origin.strip().rstrip("/")
     for origin in os.getenv(
@@ -60,15 +59,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Existing API Routes
 app.include_router(leads.router, prefix="/api/v1")
 app.include_router(notifications.router, prefix="/api/v1")
 app.include_router(chat.router, prefix="/api/v1")
-
-# CRM Routes
 app.include_router(crm_router)
-
-# AI Conversation Routes
 app.include_router(conversation_router)
 
 

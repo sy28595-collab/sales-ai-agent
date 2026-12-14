@@ -15,7 +15,8 @@ admin_api_key_header = APIKeyHeader(
 def require_admin_api_key(
     api_key: Annotated[str | None, Security(admin_api_key_header)],
 ) -> None:
-    expected_api_key = os.getenv("ADMIN_API_KEY")
+    expected_api_key = (os.getenv("ADMIN_API_KEY") or "").strip()
+    api_key = (api_key or "").strip()
     if not expected_api_key:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

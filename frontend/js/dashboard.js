@@ -372,7 +372,7 @@
     const PAGES = {
         dashboard: { title: "Dashboard", subtitle: "Overview of your sales pipeline", load: loadDashboard },
         leads: { title: "Leads", subtitle: "Search, filter and follow up every enquiry", load: loadLeads },
-        reports: { title: "Reports", subtitle: "Breakdowns across all leads (duplicates excluded)", load: loadReports },
+        reports: { title: "Reports", subtitle: "Lead breakdowns and conversion metrics", load: loadReports },
         settings: { title: "Settings", subtitle: "Connection and preferences", load: loadSettings },
     };
 
@@ -888,7 +888,13 @@
         const counter = el("div", { class: "char-count", text: "0 / 5000" });
         const noteButton = el("button", { type: "button", class: "btn btn-primary" }, el("span", { class: "btn-label", text: "Add note" }), el("span", { class: "spinner", "aria-hidden": "true" }));
         const notes = el("ul", { class: "note-list" });
-        (state.sessionNotes.get(lead.id) || []).forEach((n) => notes.append(noteItem(n)));
+        const existingNotes = Array.isArray(lead.notes) ? lead.notes : [];
+        const sessionNotes = state.sessionNotes.get(lead.id) || [];
+        const displayedNotes = sessionNotes.length ? sessionNotes : existingNotes;
+        displayedNotes.forEach((n) => notes.append(noteItem(n)));
+        if (!sessionNotes.length && existingNotes.length) {
+            state.sessionNotes.set(lead.id, existingNotes);
+        }
         noteInput.addEventListener("input", () => { counter.textContent = `${noteInput.value.length} / 5000`; });
 
         statusButton.addEventListener("click", async () => {
@@ -949,7 +955,7 @@
                     el("label", { class: "label", for: "drawerNote", text: "Notes" }),
                     noteInput, counter,
                     el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginTop: "6px" } },
-                        el("span", { class: "muted small", id: "drawerNoteHint", text: "Saved to the lead's history. Only notes added in this session are listed below." }),
+                        el("span", { class: "muted small", id: "drawerNoteHint", text: "Saved to the lead's history." }),
                         noteButton),
                     notes)));
     }

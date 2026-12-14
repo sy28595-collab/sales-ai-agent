@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.security import require_admin_api_key
 from backend.services import lead_management
+from backend.services.lead_scoring import calculate_score, apply_score
 
 
 router = APIRouter(
@@ -15,18 +16,29 @@ router = APIRouter(
 ADMIN_ONLY = [Security(require_admin_api_key)]
 
 
-@router.post("/leads")
+@router.post("/crm/leads", dependencies=ADMIN_ONLY)
 def create_crm_lead(
     data: dict,
     db: Session = Depends(get_db)
 ):
-    lead = lead_management.create_lead(
-        db=db,
-        data=data,
-        created_by="crm_dashboard"
-    )
+    try:
+        lead = lead_management.create_lead(
+            db=db,
+            data=data,
+            created_by="crm_dashboard"
+        )
 
-    return lead_management.lead_to_dict(lead)
+        result = calculate_score(lead)
+        apply_score(db, lead, result)
+
+        db.commit()
+        db.refresh(lead)
+
+        return lead_management.lead_to_dict(lead)
+
+    except ValueError as error:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.patch("/leads/{lead_id}/status", dependencies=ADMIN_ONLY)
@@ -95,6 +107,35 @@ def add_crm_lead_note(
         raise HTTPException(status_code=404, detail="Lead not found")
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
+
+
+@router.get("/leads/{lead_id}", dependencies=ADMIN_ONLY)
+def get_crm_lead_details(
+    lead_id: int,
+    db: Session = Depends(get_db)
+):
+    try:
+        result = lead_management.get_lead_details(
+            db=db,
+            lead_id=lead_id
+        )
+
+        notes = lead_management.get_notes(
+            db=db,
+            lead_id=lead_id
+        )
+
+        result["notes"] = [
+            lead_management.note_to_dict(note)
+            for note in notes
+        ]
+
+        return result
+
+    except lead_management.LeadNotFoundError:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error))
 
 
 @router.get("/dashboard/summary", dependencies=ADMIN_ONLY)

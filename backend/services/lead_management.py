@@ -29,11 +29,14 @@ that status/category/stage values are from the allowed lists.
 import re
 import functools
 import threading
+import logging
+logger = logging.getLogger(__name__)
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
+
 
 from backend.models import (
     Assignment,
@@ -1245,26 +1248,26 @@ def get_dashboard_summary(db: Session) -> dict:
 
 
 def get_dashboard_reports(db: Session) -> dict:
-    """Return CRM reports aggregated across all non-duplicate leads."""
+    """Return CRM reports aggregated across all leads."""
 
-    by_status = count_leads_by(
+    # Count every lead, including duplicates
+    total_leads = db.scalar(
+        select(func.count(Lead.id))
+    ) or 0
+
+    # Complete dataset for report breakdowns
+    by_status = count_leads_by(db, "status")
+    by_category = count_leads_by(db, "category")
+    by_source = count_leads_by(db, "source")
+    by_pipeline_stage = count_leads_by(db, "pipeline_stage")
+
+    # Exclude duplicates for conversion calculations
+    eligible_by_status = count_leads_by(
         db, "status", include_duplicates=False
     )
 
-    by_category = count_leads_by(
-        db, "category", include_duplicates=False
-    )
-
-    by_source = count_leads_by(
-        db, "source", include_duplicates=False
-    )
-
-    by_pipeline_stage = count_leads_by(
-        db, "pipeline_stage", include_duplicates=False
-    )
-
-    total_eligible = sum(by_status.values())
-    converted_leads = by_status.get("converted", 0)
+    total_eligible = sum(eligible_by_status.values())
+    converted_leads = eligible_by_status.get("converted", 0)
 
     conversion_rate = (
         round((converted_leads / total_eligible) * 100, 2)
@@ -1272,7 +1275,7 @@ def get_dashboard_reports(db: Session) -> dict:
     )
 
     return {
-        "total_leads": total_eligible,
+        "total_leads": total_leads,
         "eligible_leads": total_eligible,
         "converted_leads": converted_leads,
         "conversion_rate": conversion_rate,
