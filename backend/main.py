@@ -1,11 +1,9 @@
 import logging
 import os
-from dotenv import load_dotenv
-
-load_dotenv()
-
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+
+from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -15,9 +13,15 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.database import init_db
 from backend.routes.crm import router as crm_router
+from backend.routes.conversation import router as conversation_router
 from backend.routers import chat, leads, notifications
+from backend.schemas import APIResponse
 
-logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
+load_dotenv()
+
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper()
+)
 logger = logging.getLogger(__name__)
 
 
@@ -55,13 +59,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Lead Scoring and AI routes
 app.include_router(leads.router, prefix="/api/v1")
 app.include_router(notifications.router, prefix="/api/v1")
 app.include_router(chat.router, prefix="/api/v1")
-
-# CRM routes
 app.include_router(crm_router)
+app.include_router(conversation_router)
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -69,6 +71,7 @@ async def handle_http_exception(
     _request: Request, exc: StarletteHTTPException
 ) -> JSONResponse:
     message = exc.detail if isinstance(exc.detail, str) else "Request failed"
+
     return JSONResponse(
         status_code=exc.status_code,
         content={
@@ -98,9 +101,9 @@ async def handle_validation_error(
 
 
 @app.get("/")
-def home():
-    return {
-        "success": True,
-        "message": "API is running",
-        "data": {"message": "Sales AI Agent API is running"},
-    }   
+def home() -> APIResponse[dict[str, str]]:
+    return APIResponse(
+        success=True,
+        message="API is running",
+        data={"message": "Sales AI Agent API is running"},
+    )

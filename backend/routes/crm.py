@@ -1,21 +1,22 @@
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Security
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
+from backend.security import require_admin_api_key
 from backend.services import lead_management
 from backend.services.lead_scoring import calculate_score, apply_score
-from backend.security import require_admin_api_key
 
 
 router = APIRouter(
     prefix="/api/v1",
-    tags=["CRM"],
-    dependencies=[Depends(require_admin_api_key)]
+    tags=["CRM"]
 )
 
+# Admin authentication for protected CRM operations.
+ADMIN_ONLY = [Security(require_admin_api_key)]
 
-@router.post("/crm/leads")
+
+@router.post("/crm/leads", dependencies=ADMIN_ONLY)
 def create_crm_lead(
     data: dict,
     db: Session = Depends(get_db)
@@ -40,7 +41,7 @@ def create_crm_lead(
         raise HTTPException(status_code=400, detail=str(error))
 
 
-@router.patch("/leads/{lead_id}/status")
+@router.patch("/leads/{lead_id}/status", dependencies=ADMIN_ONLY)
 def update_crm_lead_status(
     lead_id: int,
     data: dict,
@@ -54,13 +55,16 @@ def update_crm_lead_status(
             changed_by=data.get("changed_by"),
             reason=data.get("reason")
         )
+
         return lead_management.lead_to_dict(lead)
 
+    except lead_management.LeadNotFoundError:
+        raise HTTPException(status_code=404, detail="Lead not found")
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
 
-@router.post("/leads/{lead_id}/assign")
+@router.post("/leads/{lead_id}/assign", dependencies=ADMIN_ONLY)
 def assign_crm_lead(
     lead_id: int,
     data: dict,
@@ -74,13 +78,16 @@ def assign_crm_lead(
             assigned_by=data.get("assigned_by"),
             reason=data.get("reason")
         )
+
         return lead_management.lead_to_dict(lead)
 
+    except lead_management.LeadNotFoundError:
+        raise HTTPException(status_code=404, detail="Lead not found")
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
 
-@router.post("/leads/{lead_id}/notes")
+@router.post("/leads/{lead_id}/notes", dependencies=ADMIN_ONLY)
 def add_crm_lead_note(
     lead_id: int,
     data: dict,
@@ -93,14 +100,16 @@ def add_crm_lead_note(
             content=data.get("content"),
             author=data.get("author")
         )
+
         return lead_management.note_to_dict(note)
 
+    except lead_management.LeadNotFoundError:
+        raise HTTPException(status_code=404, detail="Lead not found")
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
 
-
-@router.get("/leads/{lead_id}")
+@router.get("/leads/{lead_id}", dependencies=ADMIN_ONLY)
 def get_crm_lead_details(
     lead_id: int,
     db: Session = Depends(get_db)
@@ -123,21 +132,20 @@ def get_crm_lead_details(
 
         return result
 
+    except lead_management.LeadNotFoundError:
+        raise HTTPException(status_code=404, detail="Lead not found")
     except ValueError as error:
-        raise HTTPException(
-            status_code=404,
-            detail=str(error)
-        )
+        raise HTTPException(status_code=404, detail=str(error))
 
 
-@router.get("/dashboard/summary")
+@router.get("/dashboard/summary", dependencies=ADMIN_ONLY)
 def get_crm_dashboard_summary(
     db: Session = Depends(get_db)
 ):
     return lead_management.get_dashboard_summary(db)
 
 
-@router.get("/dashboard/reports")
+@router.get("/dashboard/reports", dependencies=ADMIN_ONLY)
 def get_crm_dashboard_reports(
     db: Session = Depends(get_db)
 ):
