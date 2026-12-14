@@ -1,126 +1,68 @@
+(() => {
+    'use strict';
+    const toggle = document.getElementById('chat-toggle');
+    const panel = document.getElementById('chat-window');
+    const close = document.getElementById('chat-close');
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('chat-input');
+    const messages = document.getElementById('chat-messages');
+    const status = document.getElementById('chat-status');
+    const send = document.getElementById('chat-send');
+    if (!toggle || !panel || !form || !input || !messages || !status || !send) return;
 
-const API_BASE_URL = "http://127.0.0.1:8000";
-
-const chatToggle = document.getElementById("chat-toggle");
-const chatWindow = document.getElementById("chat-window");
-const chatClose = document.getElementById("chat-close");
-const chatForm = document.getElementById("chat-form");
-const messageInput = document.getElementById("message-input");
-const chatMessages = document.getElementById("chat-messages");
-const typingIndicator = document.getElementById("typing-indicator");
-const sendButton = document.getElementById("send-button");
-
-let sessionId = sessionStorage.getItem("sales_chat_session_id");
-
-
-// Open and close chat window
-chatToggle.addEventListener("click", () => {
-    chatWindow.classList.toggle("open");
-
-    if (chatWindow.classList.contains("open")) {
-        messageInput.focus();
-    }
-});
-
-chatClose.addEventListener("click", () => {
-    chatWindow.classList.remove("open");
-});
-
-
-// Display a message in the chat
-function addMessage(text, sender) {
-    const message = document.createElement("div");
-    message.classList.add("message");
-
-    if (sender === "user") {
-        message.classList.add("user-message");
-    } else {
-        message.classList.add("assistant-message");
+    const apiBase = (window.APP_CONFIG?.API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/+$/, '');
+    const sessionStorageKey = 'salesai_chat_session_id';
+    let sessionId = sessionStorage.getItem(sessionStorageKey);
+    if (!sessionId) {
+        sessionId = window.crypto?.randomUUID ? window.crypto.randomUUID()
+            : `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        sessionStorage.setItem(sessionStorageKey, sessionId);
     }
 
-    const paragraph = document.createElement("p");
-    paragraph.textContent = text;
-
-    message.appendChild(paragraph);
-    chatMessages.appendChild(message);
-
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-
-// Create a new conversation
-async function createConversation() {
-    const response = await fetch(`${API_BASE_URL}/conversations/`, {
-        method: "POST"
-    });
-
-    if (!response.ok) {
-        throw new Error("Unable to start a conversation.");
+    function addMessage(text, role) {
+        const bubble = document.createElement('div');
+        bubble.className = `chat-message ${role === 'user' ? 'user-message' : 'assistant-message'}`;
+        bubble.textContent = text;
+        messages.appendChild(bubble);
+        messages.scrollTop = messages.scrollHeight;
     }
 
-    const data = await response.json();
+    function setOpen(open) {
+        panel.classList.toggle('open', open);
+        panel.setAttribute('aria-hidden', String(!open));
+        toggle.setAttribute('aria-expanded', String(open));
+        if (open) input.focus();
+    }
+    toggle.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
+    close?.addEventListener('click', () => setOpen(false));
 
-    sessionId = data.session_id;
-
-    sessionStorage.setItem("sales_chat_session_id", sessionId);
-
-    return sessionId;
-}
-
-
-// Send customer message
-chatForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const message = messageInput.value.trim();
-
-    if (!message) return;
-
-    addMessage(message, "user");
-
-    messageInput.value = "";
-    sendButton.disabled = true;
-    typingIndicator.hidden = false;
-
-    try {
-        if (!sessionId) {
-            await createConversation();
-        }
-
-        const response = await fetch(
-            `${API_BASE_URL}/conversations/${sessionId}/messages`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    message: message
-                })
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const message = input.value.trim();
+        if (!message || send.disabled) return;
+        addMessage(message, 'user');
+        input.value = '';
+        send.disabled = true;
+        status.textContent = 'SalesAI is typing...';
+        try {
+            const response = await fetch(`${apiBase}/chat/message`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: sessionId, message })
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok || !payload.success) {
+                throw new Error(payload.message || payload.detail || 'The assistant is temporarily unavailable.');
             }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(
-                data.detail || "Unable to get an AI response."
-            );
+            const reply = payload.data?.reply;
+            if (!reply) throw new Error('The assistant returned an empty response.');
+            addMessage(reply, 'assistant');
+            status.textContent = '';
+        } catch (error) {
+            status.textContent = error.message || 'Unable to connect. Please try again.';
+        } finally {
+            send.disabled = false;
+            input.focus();
         }
-
-        addMessage(data.assistant_message, "assistant");
-
-    } catch (error) {
-        console.error("Chatbot Error:", error);
-
-        addMessage(
-            "Sorry, something went wrong. Please try again.",
-            "assistant"
-        );
-
-    } finally {
-        typingIndicator.hidden = true;
-        sendButton.disabled = false;
-        messageInput.focus();
-    }
-});
+    });
+})();
