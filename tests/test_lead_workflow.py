@@ -767,3 +767,29 @@ def test_list_leads_filters_by_pipeline_stage(monkeypatch) -> None:
 
         invalid = client.get("/api/v1/leads", params={"pipeline_stage": "not-a-stage"})
         assert invalid.status_code == 422
+
+
+def test_crm_actions_on_missing_lead_return_404(monkeypatch) -> None:
+    with make_client(monkeypatch) as client:
+        requests = [
+            ("patch", "/api/v1/leads/99999/status", {"status": "in_progress", "changed_by": "Admin"}),
+            ("post", "/api/v1/leads/99999/assign", {"assigned_to": "Priya", "assigned_by": "Admin"}),
+            ("post", "/api/v1/leads/99999/notes", {"content": "Called", "author": "Admin"}),
+        ]
+        for method, url, body in requests:
+            response = getattr(client, method)(url, json=body)
+            assert response.status_code == 404, (method, url, response.text)
+            assert response.json() == {
+                "success": False,
+                "message": "Lead not found",
+                "data": None,
+                "meta": None,
+            }
+
+        # Invalid input on a lead that exists is still a 400, not a 404.
+        created = client.post(
+            "/api/v1/leads", json={"customer": {"name": "Real Lead"}, "consent": True}
+        )
+        lead_id = response_data(created)["id"]
+        invalid = client.patch(f"/api/v1/leads/{lead_id}/status", json={"status": "super_hot"})
+        assert invalid.status_code == 400
