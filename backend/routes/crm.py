@@ -46,11 +46,10 @@ def update_crm_lead_status(
 
         return lead_management.lead_to_dict(lead)
 
+    except lead_management.LeadNotFoundError:
+        raise HTTPException(status_code=404, detail="Lead not found")
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.post("/leads/{lead_id}/assign", dependencies=ADMIN_ONLY)
@@ -70,11 +69,10 @@ def assign_crm_lead(
 
         return lead_management.lead_to_dict(lead)
 
+    except lead_management.LeadNotFoundError:
+        raise HTTPException(status_code=404, detail="Lead not found")
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.post("/leads/{lead_id}/notes", dependencies=ADMIN_ONLY)
@@ -93,11 +91,10 @@ def add_crm_lead_note(
 
         return lead_management.note_to_dict(note)
 
+    except lead_management.LeadNotFoundError:
+        raise HTTPException(status_code=404, detail="Lead not found")
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.get("/dashboard/summary", dependencies=ADMIN_ONLY)
