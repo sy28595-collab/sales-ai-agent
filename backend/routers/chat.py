@@ -7,23 +7,15 @@ from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.schemas import APIResponse
-from backend.services.gemini_service import (
-    GeminiConfigurationError,
-    GeminiServiceError,
-    generate_reply,
-)
+from backend.services.gemini_service import GeminiConfigurationError, GeminiServiceError, generate_reply
 from backend.services.lead_extraction import (
     GeminiConfigurationError as LeadGeminiConfigurationError,
     LeadExtractionError,
     extract_lead,
 )
 from backend.services.lead_management import (
-    add_message,
-    create_lead,
-    get_conversation,
-    get_conversation_history,
-    lead_to_dict,
-    link_conversation_to_lead,
+    add_message, create_lead, get_conversation, get_conversation_history,
+    lead_to_dict, link_conversation_to_lead,
 )
 from backend.services.lead_scoring import apply_score, calculate_score
 from backend.services.missing_information import detect_missing_information
@@ -32,8 +24,8 @@ from backend.services.validation import validate_lead
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/chat", tags=["Chat"])
 CONTACT_PATTERN = re.compile(
-    r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}|"
-    r"(?<!\\w)(?:\\+?\\d[\\d ()-]{7,}\\d)(?!\\w)",
+    r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|"
+    r"(?<!\w)(?:\+?\d[\d ()-]{7,}\d)(?!\w)",
     re.IGNORECASE,
 )
 
@@ -52,10 +44,7 @@ class ChatMessageCreate(BaseModel):
 
 
 @router.post("/message", response_model=APIResponse[dict])
-def send_chat_message(
-    payload: ChatMessageCreate,
-    db: Session = Depends(get_db),
-):
+def send_chat_message(payload: ChatMessageCreate, db: Session = Depends(get_db)):
     history = get_conversation_history(db, payload.session_id, limit=12)
 
     try:
@@ -71,15 +60,17 @@ def send_chat_message(
     lead_result = {"saved": False, "lead": None, "missing_information": []}
     conversation = get_conversation(db, payload.session_id)
 
-    # Do not repeatedly extract or create a second CRM lead for one chat session.
+    # One CRM lead maximum per chat session.
     if conversation is None or conversation.lead_id is None:
-        transcript = "\\n".join(
-            f"{item['role']}: {item['content']}"
-            for item in history
-        )
-        transcript = f"{transcript}\\nuser: {payload.message}\\nassistant: {reply}".strip()
+        transcript_lines = [
+            f"{item['role']}: {item['content']}" for item in history
+        ]
+        transcript_lines.extend([
+            f"user: {payload.message}",
+            f"assistant: {reply}",
+        ])
+        transcript = "\n".join(transcript_lines).strip()
 
-        # Wait until the visitor has shared a contact method and a concrete need.
         has_contact = bool(CONTACT_PATTERN.search(transcript))
         user_turns = sum(1 for item in history if item.get("role") == "user") + 1
         requirement_signal = any(
@@ -87,6 +78,8 @@ def send_chat_message(
             for word in ("need", "looking for", "interested in", "want", "require", "looking to")
         )
 
+        # Avoid calling the extraction model until the visitor shares contact details
+        # and a clear indication of what they need.
         if has_contact and requirement_signal and user_turns >= 2:
             try:
                 extraction = extract_lead(transcript)
@@ -94,7 +87,6 @@ def send_chat_message(
                 validation_errors = validate_lead(lead_data)
                 missing = detect_missing_information(lead_data)
 
-                # Save only a useful enquiry with a valid email/phone and requirement.
                 if (
                     not validation_errors
                     and (lead_data.get("email") or lead_data.get("phone"))
@@ -109,7 +101,7 @@ def send_chat_message(
                             "company": lead_data.get("company"),
                             "business_type": lead_data.get("business_type"),
                             "source": "chat",
-                            # No consent prompt is shown; preserve the explicit false state.
+                            # No consent prompt is presented; consent remains explicitly false.
                             "consent": False,
                             "service_requirement": lead_data.get("requirement"),
                             "budget": lead_data.get("budget"),
@@ -132,14 +124,13 @@ def send_chat_message(
                         "missing_information": missing["missing_fields"],
                     }
             except (LeadGeminiConfigurationError, LeadExtractionError):
-                # Chat replies must remain available if background lead extraction fails.
                 logger.exception("Automatic lead extraction failed for chat session %s", payload.session_id)
             except Exception:
                 db.rollback()
                 logger.exception("Automatic CRM lead save failed for chat session %s", payload.session_id)
 
     if lead_result["saved"]:
-        reply += "\\n\\nThanks! I've saved your enquiry to our CRM. Our team can review your requirements."
+        reply += "\n\nThanks! I've saved your enquiry to our CRM. Our team can review your requirements."
 
     return APIResponse(
         success=True,
