@@ -1256,10 +1256,10 @@ def get_dashboard_reports(db: Session) -> dict:
     ) or 0
 
     # Complete dataset for report breakdowns
-    by_status = count_leads_by(db, "status")
-    by_category = count_leads_by(db, "category")
-    by_source = count_leads_by(db, "source")
-    by_pipeline_stage = count_leads_by(db, "pipeline_stage")
+    by_status = count_leads_by(db, "status", include_duplicates=False)
+    by_category = count_leads_by(db, "category", include_duplicates=False)
+    by_source = count_leads_by(db, "source", include_duplicates=False)
+    by_pipeline_stage = count_leads_by(db, "pipeline_stage", include_duplicates=False)
 
     # Exclude duplicates for conversion calculations
     eligible_by_status = count_leads_by(
