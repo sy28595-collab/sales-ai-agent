@@ -10,7 +10,7 @@
     const send = document.getElementById('chat-send');
     if (!toggle || !panel || !form || !input || !messages || !status || !send) return;
 
-    const apiBase = (window.APP_CONFIG?.API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/+$/, '');
+    const apiBase = (window.APP_CONFIG?.API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(/\\/+$/, '');
     const sessionStorageKey = 'salesai_chat_session_id';
     let sessionId = sessionStorage.getItem(sessionStorageKey);
     if (!sessionId) {
@@ -54,10 +54,14 @@
             if (!response.ok || !payload.success) {
                 throw new Error(payload.message || payload.detail || 'The assistant is temporarily unavailable.');
             }
-            const reply = payload.data?.reply;
-            if (!reply) throw new Error('The assistant returned an empty response.');
-            addMessage(reply, 'assistant');
-            status.textContent = '';
+            const data = payload.data || {};
+            if (!data.reply) throw new Error('The assistant returned an empty response.');
+            addMessage(data.reply, 'assistant');
+            if (data.lead_saved && data.lead) {
+                status.textContent = `Enquiry saved to CRM • ${data.lead.category || 'Lead'} lead • Score: ${data.lead.score ?? 'Pending'}/100`;
+            } else {
+                status.textContent = '';
+            }
         } catch (error) {
             status.textContent = error.message || 'Unable to connect. Please try again.';
         } finally {
