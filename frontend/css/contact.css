@@ -1,0 +1,772 @@
+/* =========================================
+   SALES AI AGENT - CONTACT PAGE
+   Premium Design
+========================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+.contact-page {
+    --navy: #071a3b;
+    --blue: #2563eb;
+    --blue-light: #60a5fa;
+    --text: #102448;
+    --muted: #64748b;
+    --white: #ffffff;
+    --border: #e3eaf5;
+
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+    background: #f3f7ff;
+    color: var(--text);
+    overflow-x: hidden;
+}
+
+/* =========================================
+   NAVBAR
+========================================= */
+
+.contact-page .site-header {
+    width: 100%;
+    position: relative;
+    z-index: 100;
+    background: #071a3b;
+}
+
+.contact-page .navbar {
+    max-width: 1240px;
+    min-height: 76px;
+    margin: auto;
+    padding: 0 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.contact-page .logo {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    color: #fff;
+    text-decoration: none;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+}
+
+.contact-page .logo-mark {
+    display: flex;
+    align-items: end;
+    gap: 3px;
+    height: 25px;
+}
+
+.contact-page .logo-mark i {
+    display: block;
+    width: 5px;
+    border-radius: 5px;
+    background: #60a5fa;
+}
+
+.contact-page .logo-mark i:nth-child(1) {
+    height: 13px;
+}
+
+.contact-page .logo-mark i:nth-child(2) {
+    height: 20px;
+}
+
+.contact-page .logo-mark i:nth-child(3) {
+    height: 25px;
+}
+
+.contact-page .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 29px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.contact-page .nav-links a {
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    transition: 0.3s ease;
+}
+
+.contact-page .nav-links a:hover,
+.contact-page .nav-links a.active {
+    color: #ffffff;
+}
+
+.contact-page .nav-links .btn-nav {
+    padding: 12px 19px;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #fff;
+    transition: 0.3s ease;
+}
+
+.contact-page .nav-links .btn-nav:hover {
+    background: #3b82f6;
+    transform: translateY(-2px);
+}
+
+.contact-page .btn-nav span {
+    margin-left: 7px;
+}
+
+.contact-page #theme-toggle {
+    border: 1px solid rgba(255,255,255,0.2);
+    background: transparent;
+    color: #fff;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+}
+
+/* =========================================
+   MAIN HERO BACKGROUND
+========================================= */
+
+.contact-page .contact-hero {
+    position: relative;
+    min-height: 790px;
+    padding: 95px 25px 105px;
+    overflow: hidden;
+    background:
+        radial-gradient(
+            ellipse at 12% 20%,
+            rgba(191, 219, 254, 0.65),
+            transparent 38%
+        ),
+        radial-gradient(
+            ellipse at 90% 80%,
+            rgba(147, 197, 253, 0.35),
+            transparent 35%
+        ),
+        linear-gradient(135deg, #f5f9ff 0%, #eaf2ff 50%, #f7faff 100%);
+}
+
+/* Smooth background curves */
+
+.contact-page .contact-hero::before {
+    content: "";
+    position: absolute;
+    width: 950px;
+    height: 950px;
+    border: 1px solid rgba(37, 99, 235, 0.08);
+    border-radius: 50%;
+    top: -620px;
+    right: -160px;
+    pointer-events: none;
+}
+
+.contact-page .contact-hero::after {
+    content: "";
+    position: absolute;
+    width: 750px;
+    height: 750px;
+    border: 1px solid rgba(37, 99, 235, 0.07);
+    border-radius: 50%;
+    bottom: -550px;
+    left: -180px;
+    pointer-events: none;
+}
+
+.contact-page .contact-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(2px);
+    pointer-events: none;
+}
+
+.contact-page .orb-one {
+    width: 280px;
+    height: 280px;
+    background: rgba(96, 165, 250, 0.10);
+    top: 130px;
+    right: -100px;
+}
+
+.contact-page .orb-two {
+    width: 190px;
+    height: 190px;
+    background: rgba(37, 99, 235, 0.07);
+    bottom: 70px;
+    left: -70px;
+}
+
+/* =========================================
+   MAIN CONTAINER
+========================================= */
+
+.contact-page .contact-container {
+    position: relative;
+    z-index: 2;
+    max-width: 1160px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 0.92fr 1.08fr;
+    gap: 75px;
+    align-items: center;
+}
+
+/* =========================================
+   LEFT CONTENT
+========================================= */
+
+.contact-page .contact-info {
+    padding: 15px 0;
+}
+
+.contact-page .section-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: #2563eb;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.7px;
+    margin-bottom: 25px;
+}
+
+.contact-page .tag-dot {
+    width: 8px;
+    height: 8px;
+    background: #2563eb;
+    border-radius: 50%;
+    box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.10);
+}
+
+.contact-page .contact-info h1 {
+    max-width: 520px;
+    margin: 0;
+    color: #0b1b3a;
+    font-size: clamp(39px, 4.2vw, 57px);
+    line-height: 1.13;
+    font-weight: 800;
+    letter-spacing: -2.7px;
+}
+
+.contact-page .contact-info h1 span {
+    display: block;
+    color: #2563eb;
+}
+
+.contact-page .contact-description {
+    max-width: 470px;
+    margin: 25px 0 36px;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.9;
+}
+
+/* Benefits */
+
+.contact-page .contact-benefits {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.contact-page .benefit-item {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+}
+
+.contact-page .benefit-icon {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 13px;
+    color: #2563eb;
+    font-size: 22px;
+    background: rgba(255,255,255,0.85);
+    border: 1px solid rgba(37,99,235,0.10);
+    box-shadow: 0 5px 20px rgba(37,99,235,0.06);
+}
+
+.contact-page .benefit-item h3 {
+    margin: 0 0 6px;
+    color: #102448;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.contact-page .benefit-item p {
+    margin: 0;
+    color: #718096;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.contact-page .contact-note {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 43px;
+}
+
+.contact-page .note-line {
+    width: 34px;
+    height: 2px;
+    background: #2563eb;
+}
+
+.contact-page .contact-note p {
+    margin: 0;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* =========================================
+   QUOTE FORM CARD
+========================================= */
+
+.contact-page .quote-card {
+    position: relative;
+    padding: 39px 40px 30px;
+    background: rgba(255,255,255,0.94);
+    border: 1px solid rgba(255,255,255,0.9);
+    border-radius: 21px;
+    box-shadow:
+        0 25px 70px rgba(30, 64, 120, 0.10),
+        0 5px 18px rgba(30, 64, 120, 0.04);
+    backdrop-filter: blur(15px);
+}
+
+.contact-page .form-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding-bottom: 25px;
+    margin-bottom: 26px;
+    border-bottom: 1px solid #edf1f7;
+}
+
+.contact-page .form-eyebrow {
+    color: #2563eb;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+}
+
+.contact-page .form-heading h2 {
+    margin: 10px 0 7px;
+    color: #0b1b3a;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+.contact-page .form-heading p {
+    margin: 0;
+    color: #8492a6;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.contact-page .form-heading-icon {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 21px;
+}
+
+/* =========================================
+   FORM FIELDS
+========================================= */
+
+.contact-page #leadForm {
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+}
+
+.contact-page .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 17px;
+}
+
+.contact-page .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.contact-page .form-group label {
+    color: #243653;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.contact-page .form-group label span {
+    color: #ef4444;
+}
+
+.contact-page .form-group input,
+.contact-page .form-group select,
+.contact-page .form-group textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    outline: none;
+    background: #f9fbff;
+    color: #172b4d;
+    font-family: inherit;
+    font-size: 12px;
+    padding: 13px 14px;
+    transition: 0.25s ease;
+}
+
+.contact-page .form-group input,
+.contact-page .form-group select {
+    height: 45px;
+}
+
+.contact-page .form-group textarea {
+    min-height: 95px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+.contact-page .form-group input::placeholder,
+.contact-page .form-group textarea::placeholder {
+    color: #a5b0c0;
+}
+
+.contact-page .form-group input:focus,
+.contact-page .form-group select:focus,
+.contact-page .form-group textarea:focus {
+    border-color: #60a5fa;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.09);
+}
+
+.contact-page .form-group select {
+    cursor: pointer;
+}
+
+/* =========================================
+   CHECKBOX
+========================================= */
+
+.contact-page .checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.contact-page .checkbox-row input {
+    width: 15px;
+    height: 15px;
+    margin-top: 2px;
+    accent-color: #2563eb;
+    cursor: pointer;
+}
+
+.contact-page .checkbox-row label {
+    color: #718096;
+    font-size: 10px;
+    line-height: 1.6;
+    cursor: pointer;
+}
+
+/* =========================================
+   SUBMIT BUTTON
+========================================= */
+
+.contact-page .submit-btn {
+    width: 100%;
+    min-height: 49px;
+    padding: 0 19px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: none;
+    border-radius: 9px;
+    background: #1d4ed8;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.contact-page .submit-btn:hover {
+    background: #2563eb;
+    transform: translateY(-2px);
+    box-shadow: 0 9px 22px rgba(37,99,235,0.20);
+}
+
+.contact-page .submit-arrow {
+    font-size: 20px;
+    transition: transform 0.3s ease;
+}
+
+.contact-page .submit-btn:hover .submit-arrow {
+    transform: translateX(5px);
+}
+
+/* Form messages */
+
+.contact-page #form-msg {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.contact-page .form-footer {
+    text-align: center;
+    padding-top: 3px;
+}
+
+.contact-page .form-footer span {
+    color: #94a3b8;
+    font-size: 10px;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.contact-page .site-footer {
+    padding: 23px 20px;
+    text-align: center;
+    background: #071a3b;
+    color: #94a3b8;
+}
+
+.contact-page .site-footer p {
+    margin: 0;
+    font-size: 11px;
+}
+
+/* =========================================
+   DARK MODE
+========================================= */
+
+body.dark.contact-page {
+    background: #081426;
+    color: #e2e8f0;
+}
+
+body.dark.contact-page .contact-hero {
+    background:
+        radial-gradient(ellipse at 12% 20%, rgba(37,99,235,0.15), transparent 38%),
+        radial-gradient(ellipse at 90% 80%, rgba(30,64,175,0.14), transparent 35%),
+        linear-gradient(135deg, #0b172b, #101f38);
+}
+
+body.dark.contact-page .contact-info h1,
+body.dark.contact-page .benefit-item h3 {
+    color: #f1f5f9;
+}
+
+body.dark.contact-page .contact-description,
+body.dark.contact-page .benefit-item p,
+body.dark.contact-page .contact-note p {
+    color: #a7b6cc;
+}
+
+body.dark.contact-page .benefit-icon {
+    background: #142744;
+    border-color: #263b5b;
+    color: #60a5fa;
+}
+
+body.dark.contact-page .quote-card {
+    background: #101f36;
+    border-color: #253752;
+    box-shadow: 0 25px 70px rgba(0,0,0,0.22);
+}
+
+body.dark.contact-page .form-heading {
+    border-color: #263752;
+}
+
+body.dark.contact-page .form-heading h2,
+body.dark.contact-page .form-group label {
+    color: #e2e8f0;
+}
+
+body.dark.contact-page .form-heading p,
+body.dark.contact-page .checkbox-row label {
+    color: #94a3b8;
+}
+
+body.dark.contact-page .form-heading-icon {
+    background: #1c3559;
+    color: #60a5fa;
+}
+
+body.dark.contact-page .form-group input,
+body.dark.contact-page .form-group select,
+body.dark.contact-page .form-group textarea {
+    background: #14243c;
+    border-color: #30435e;
+    color: #f1f5f9;
+}
+
+body.dark.contact-page .form-group input::placeholder,
+body.dark.contact-page .form-group textarea::placeholder {
+    color: #8192aa;
+}
+
+body.dark.contact-page .form-group input:focus,
+body.dark.contact-page .form-group select:focus,
+body.dark.contact-page .form-group textarea:focus {
+    border-color: #60a5fa;
+    background: #172943;
+}
+
+body.dark.contact-page .form-footer span {
+    color: #8192aa;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 1000px) {
+
+    .contact-page .contact-container {
+        gap: 40px;
+        grid-template-columns: 0.9fr 1.1fr;
+    }
+
+    .contact-page .quote-card {
+        padding: 32px 27px;
+    }
+
+    .contact-page .contact-info h1 {
+        font-size: 43px;
+    }
+
+    .contact-page .nav-links {
+        gap: 17px;
+    }
+}
+
+@media (max-width: 768px) {
+
+    .contact-page .navbar {
+        padding: 0 20px;
+    }
+
+    .contact-page .nav-links {
+        gap: 12px;
+    }
+
+    .contact-page .nav-links a {
+        font-size: 11px;
+    }
+
+    .contact-page .contact-hero {
+        padding: 65px 20px 75px;
+    }
+
+    .contact-page .contact-container {
+        grid-template-columns: 1fr;
+        gap: 45px;
+        max-width: 560px;
+    }
+
+    .contact-page .contact-info h1 {
+        max-width: 100%;
+        font-size: 47px;
+    }
+
+    .contact-page .contact-description {
+        max-width: 100%;
+    }
+
+    .contact-page .contact-note {
+        margin-top: 30px;
+    }
+}
+
+@media (max-width: 520px) {
+
+    .contact-page .navbar {
+        min-height: 65px;
+        padding: 0 15px;
+    }
+
+    .contact-page .logo {
+        font-size: 17px;
+    }
+
+    .contact-page .nav-links {
+        gap: 8px;
+    }
+
+    .contact-page .nav-links li:nth-child(2),
+    .contact-page .nav-links li:nth-child(3),
+    .contact-page .nav-links li:nth-child(4) {
+        display: none;
+    }
+
+    .contact-page .nav-links .btn-nav {
+        padding: 10px 12px;
+        font-size: 10px;
+    }
+
+    .contact-page #theme-toggle {
+        width: 32px;
+        height: 32px;
+    }
+
+    .contact-page .contact-hero {
+        padding: 50px 16px 60px;
+    }
+
+    .contact-page .contact-info h1 {
+        font-size: 39px;
+        letter-spacing: -1.8px;
+    }
+
+    .contact-page .contact-description {
+        font-size: 13px;
+    }
+
+    .contact-page .quote-card {
+        padding: 27px 19px;
+        border-radius: 16px;
+    }
+
+    .contact-page .form-heading h2 {
+        font-size: 26px;
+    }
+
+    .contact-page .form-row {
+        grid-template-columns: 1fr;
+        gap: 19px;
+    }
+
+    .contact-page #leadForm {
+        gap: 17px;
+    }
+
+    .contact-page .benefit-item {
+        gap: 13px;
+    }
+}
