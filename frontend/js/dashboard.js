@@ -284,6 +284,7 @@
         assignees: new Set(),
         drawerLead: null,
         drawerReturnFocus: null,
+        addLeadSaving: false,
         sessionNotes: new Map(),
         refreshTimer: null,
     };
@@ -657,7 +658,7 @@
             const filtered = s.search || s.status || s.category || s.source || s.stage;
             renderTableState(filtered ? "search" : "inbox",
                 filtered ? "No leads match these filters" : "No leads yet",
-                filtered ? "Try a different search or clear the filters." : "Leads from the website form and chat will appear here.",
+                filtered ? "Try a different search or clear the filters." : "Leads from the website form and chat will appear here, or use Add lead.",
                 filtered ? el("button", { type: "button", class: "btn btn-ghost btn-sm", onclick: clearFilters, text: "Clear filters" }) : null);
             return;
         }
@@ -980,6 +981,129 @@
         }
     }
 
+    // ---------- Add lead (manual entry) ----------
+    // Uses the same public POST /leads endpoint as the website form and the
+    // chatbot, so the backend creates, de-duplicates and scores the lead.
+    const LEAD_FORM_FIELDS = ["name", "email", "phone", "company", "business_type", "service_requirement",
+        "budget", "timeline", "urgency", "purchase_intent", "decision_role", "message"];
+    // Mirrors the contact checks in backend/services/lead_scoring.py.
+    const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+    const PHONE_PATTERN = /^\+?[\d\s().-]+$/;
+
+    function setFieldError(input, message) {
+        const error = input.parentElement.querySelector(".field-error");
+        input.classList.toggle("is-invalid", Boolean(message));
+        input.setAttribute("aria-invalid", message ? "true" : "false");
+        if (error) {
+            error.textContent = message || "";
+            error.hidden = !message;
+            if (!error.id) error.id = `${input.id}Error`;
+            if (message) input.setAttribute("aria-describedby", error.id); else input.removeAttribute("aria-describedby");
+        }
+    }
+
+    function setAddLeadError(message) {
+        const box = $("#addLeadError");
+        box.textContent = message || "";
+        box.hidden = !message;
+    }
+
+    function validateLeadForm(form) {
+        const f = form.elements;
+        const name = f.name.value.trim();
+        const email = f.email.value.trim();
+        const phone = f.phone.value.trim();
+        const phoneDigits = phone.replace(/\D/g, "").length;
+        const errors = {
+            name: name ? "" : "Enter the customer's name.",
+            email: email && !EMAIL_PATTERN.test(email) ? "Enter a valid email address, like name@company.com." : "",
+            phone: phone && (!PHONE_PATTERN.test(phone) || phoneDigits < 7 || phoneDigits > 15)
+                ? "Enter a valid phone number (7 to 15 digits)." : "",
+        };
+        if (!email && !phone) errors.email = "Add an email address or a phone number.";
+        [f.name, f.email, f.phone].forEach((input) => setFieldError(input, errors[input.name]));
+        const firstInvalid = [f.name, f.email, f.phone].find((input) => errors[input.name]);
+        if (firstInvalid) firstInvalid.focus();
+        return !firstInvalid;
+    }
+
+    function leadFormPayload(form) {
+        const payload = { source: "manual", consent: form.elements.consent.checked };
+        for (const name of LEAD_FORM_FIELDS) {
+            const value = form.elements[name].value.trim();
+            if (value) payload[name] = value;
+        }
+        return payload;
+    }
+
+    function resetAddLeadForm() {
+        const form = $("#addLeadForm");
+        form.reset();
+        setAddLeadError("");
+        $$(".input", form).forEach((input) => setFieldError(input, ""));
+    }
+
+    function openAddLead() {
+        const modal = $("#addLeadModal");
+        if (modal.open) return;
+        toggleNotifications(false);
+        setAddLeadError("");
+        modal.showModal();
+        requestAnimationFrame(() => $("#leadName").focus());
+    }
+
+    function closeAddLead() {
+        // Keep the dialog open while saving so a request can't be lost mid-way.
+        if (state.addLeadSaving) return;
+        const modal = $("#addLeadModal");
+        if (modal.open) modal.close();
+    }
+
+    async function submitAddLead(event) {
+        event.preventDefault();
+        if (state.addLeadSaving) return; // ignore double clicks / repeated Enter
+        const form = event.currentTarget;
+        setAddLeadError("");
+        if (!validateLeadForm(form)) return;
+
+        const button = $("#addLeadSubmit");
+        state.addLeadSaving = true;
+        setLoading(button, true);
+        $$("[data-action='close-add-lead']", form).forEach((b) => { b.disabled = true; });
+        let created = null;
+        try {
+            created = await api("/leads", { method: "POST", body: leadFormPayload(form) });
+        } catch (error) {
+            if (error.status !== 401) {
+                setAddLeadError(error.message);
+                toast(`Couldn't save the lead. ${error.message}`, "error");
+            }
+            return;
+        } finally {
+            state.addLeadSaving = false;
+            setLoading(button, false);
+            $$("[data-action='close-add-lead']", form).forEach((b) => { b.disabled = false; });
+        }
+
+        closeAddLead();
+        resetAddLeadForm();
+        // Show the new lead: newest first is the default sort, so go to page 1.
+        state.leads.pageIndex = 0;
+        refreshCurrentPage(true);
+        fetchSummary().catch(() => {});
+
+        const leadId = created && created.id;
+        if (!leadId) { toast("Lead added.", "success"); return; }
+        await openDrawer(leadId, $("#addLeadButton"));
+        const lead = state.drawerLead;
+        if (!lead || lead.id !== leadId) { toast(`Lead #${leadId} added.`, "success"); return; }
+        const scored = lead.score !== null && lead.score !== undefined ? ` · score ${lead.score} (${lead.category})` : "";
+        toast(`Lead #${leadId} added${scored}.`, "success");
+        if (lead.is_duplicate) {
+            toast(`This looks like a duplicate of lead #${lead.duplicate_of_id}. Turn on "Show duplicates" to see it in the list.`, "info", 7000);
+        }
+    }
+
     // ---------- Reports ----------
     async function loadReports() {
         try {
@@ -1214,6 +1338,8 @@
                 case "clear-filters": clearFilters(); break;
                 case "export-csv": exportCsv(); break;
                 case "test-connection": testConnection(false); break;
+                case "open-add-lead": openAddLead(); break;
+                case "close-add-lead": closeAddLead(); break;
                 default: break;
             }
         });
@@ -1255,9 +1381,22 @@
         });
 
         $("#leadDrawer").addEventListener("keydown", trapFocus);
+
+        // Add lead dialog
+        const addLeadModal = $("#addLeadModal");
+        $("#addLeadForm").addEventListener("submit", submitAddLead);
+        addLeadModal.addEventListener("cancel", (event) => { if (state.addLeadSaving) event.preventDefault(); });
+        // A click on the backdrop lands on the <dialog> itself.
+        addLeadModal.addEventListener("click", (event) => { if (event.target === addLeadModal) closeAddLead(); });
+        $("#addLeadForm").addEventListener("input", (event) => {
+            const input = event.target;
+            if (input.classList.contains("is-invalid")) setFieldError(input, "");
+            if (input.name === "email" || input.name === "phone") setFieldError(addLeadModal.querySelector("#leadEmail"), "");
+        });
         window.addEventListener("hashchange", () => { if (!$("#appView").hidden) route(); });
 
         document.addEventListener("keydown", (event) => {
+            if ($("#addLeadModal").open) return; // the dialog handles its own keys
             if (event.key === "Escape") {
                 if (!$("#leadDrawer").hidden) { closeDrawer(); return; }
                 if (!$("#notifPanel").hidden) { toggleNotifications(false); $("#notifButton").focus(); return; }
