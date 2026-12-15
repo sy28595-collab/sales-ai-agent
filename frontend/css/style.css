@@ -215,3 +215,18 @@ body.dark .form-box input, body.dark .form-box select, body.dark .form-box texta
         white-space: nowrap;
     }
 }
+/* Keep navbar alignment consistent across all pages */
+
+html {
+    scrollbar-gutter: stable;
+}
+
+html,
+body {
+    width: 100%;
+    margin: 0;
+}
+
+body {
+    overflow-x: hidden;
+}

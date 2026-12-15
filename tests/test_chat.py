@@ -163,3 +163,65 @@ def test_failed_gemini_request_does_not_save_messages(monkeypatch):
             history = get_conversation_history(db, "test-no-save")
 
         assert len(history) == 0
+
+
+def test_chat_automatically_saves_and_links_lead_without_consent_prompt(monkeypatch):
+    from backend.models import Lead
+    from backend.routers import chat
+
+    monkeypatch.setattr(chat, "generate_reply", lambda message, history: "I can help with that.")
+    extracted = {
+        "name": "Rahul Sharma",
+        "email": "rahul@example.com",
+        "phone": "+91 98765 43210",
+        "company": "ABC Technologies",
+        "business_type": "Technology",
+        "requirement": "AI chatbot for website enquiries",
+        "budget": "50000",
+        "timeline": "30 days",
+        "urgency": "High",
+        "purchase_intent": "High",
+        "decision_role": "Founder",
+    }
+    extraction_calls = []
+    monkeypatch.setattr(
+        chat,
+        "extract_lead",
+        lambda transcript: extraction_calls.append(transcript) or {"lead": extracted},
+    )
+
+    with make_chat_client(monkeypatch) as client:
+        first = client.post(
+            "/api/v1/chat/message",
+            json={"session_id": "auto-lead-session", "message": "I need an AI chatbot."},
+        )
+        assert first.status_code == 200
+        assert first.json()["data"]["lead_saved"] is False
+
+        second = client.post(
+            "/api/v1/chat/message",
+            json={
+                "session_id": "auto-lead-session",
+                "message": "My email is rahul@example.com. I need an AI chatbot.",
+            },
+        )
+        assert second.status_code == 200
+        data = second.json()["data"]
+        assert data["lead_saved"] is True
+        assert data["lead"]["consent"] is False
+        assert data["lead"]["category"] == "Hot"
+        assert len(extraction_calls) == 1
+
+        third = client.post(
+            "/api/v1/chat/message",
+            json={"session_id": "auto-lead-session", "message": "My budget is 50000."},
+        )
+        assert third.status_code == 200
+        assert third.json()["data"]["lead_saved"] is False
+        assert len(extraction_calls) == 1
+
+        with connection.SessionLocal() as db:
+            leads = db.query(Lead).filter(Lead.source == "chat").all()
+            conversation = chat.get_conversation(db, "auto-lead-session")
+            assert len(leads) == 1
+            assert conversation.lead_id == leads[0].id

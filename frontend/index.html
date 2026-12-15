@@ -1,116 +1,799 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Lead Generation &amp; Qualification Agent</title>
+    <meta name="theme-color" content="#071a3b">
 
+    <title>AI Lead Generation & Qualification Agent</title>
+
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Existing CSS -->
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/chat-widget.css">
+    <link rel="stylesheet" href="css/navbar.css">
+
+    <!-- New Homepage CSS -->
+    <link rel="stylesheet" href="css/homepage.css">
+
 </head>
-<body>
-    <header>
-        <nav class="navbar">
-            <div class="logo">SalesAI Agent</div>
+
+<body class="home-page">
+
+    <!-- ================= NAVBAR ================= -->
+
+    <header class="site-header">
+
+        <nav class="navbar" aria-label="Main navigation">
+
+            <a class="logo" href="index.html">
+
+                <span class="logo-mark" aria-hidden="true">
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                </span>
+
+                <span>SalesAI Agent</span>
+
+            </a>
+
             <ul class="nav-links">
-                <li><a href="index.html" class="active">Home</a></li>
-                <li><a href="about.html">About Us</a></li>
-                <li><a href="services.html">Services</a></li>
-                <li><a href="contact.html">Contact</a></li>
-                <li><a href="contact.html" class="btn-nav">Get a Quote</a></li>
-                <li><button id="theme-toggle">🌙 Dark</button></li>
+
+                <li>
+                    <a href="index.html" class="active" aria-current="page">
+                        Home
+                    </a>
+                </li>
+
+                <li>
+                    <a href="about.html">About Us</a>
+                </li>
+
+                <li>
+                    <a href="services.html">Services</a>
+                </li>
+
+                <li>
+                    <a href="contact.html">Contact</a>
+                </li>
+
+                <li>
+                    <a href="contact.html" class="btn-nav">
+                        Get a Quote <span>↗</span>
+                    </a>
+                </li>
+
+                <li>
+                    <button id="theme-toggle" type="button" aria-label="Toggle dark mode">
+                        🌙
+                    </button>
+                </li>
+
             </ul>
+
         </nav>
+
     </header>
 
-    <section class="hero">
-        <h1>AI Lead Generation &amp; Qualification Agent</h1>
-        <p>Capture, Qualify &amp; Prioritize Leads Automatically</p>
-        <p class="hero-sub">
-            Collect customer enquiries, store conversations and qualify leads
-            using transparent AI-powered scoring factors.
+
+    <main class="home-main">
+
+        <!-- ================= HERO SECTION ================= -->
+
+        <section class="home-hero" aria-labelledby="home-title">
+
+            <div class="hero-background-shape hero-shape-one"></div>
+            <div class="hero-background-shape hero-shape-two"></div>
+
+            <!-- Hero Content -->
+
+            <div class="hero-content">
+
+                <span class="hero-eyebrow reveal-item">
+
+                    <span class="eyebrow-spark">✦</span>
+
+                    AI-POWERED SALES AUTOMATION
+
+                </span>
+
+
+                <h1 id="home-title" class="reveal-item">
+
+                    AI Lead Generation &amp;<br>
+
+                    <span>Qualification Agent</span>
+
+                </h1>
+
+
+                <p class="hero-tagline reveal-item">
+
+                    Capture, Qualify &amp; Prioritize Leads Automatically
+
+                </p>
+
+
+                <p class="hero-sub reveal-item">
+
+                    Collect customer enquiries, store conversations and qualify leads
+                    using transparent AI-powered scoring factors.
+
+                </p>
+
+
+                <div class="hero-actions reveal-item">
+
+                    <a href="contact.html" class="btn-primary">
+
+                        Get a Quote
+
+                        <span aria-hidden="true">→</span>
+
+                    </a>
+
+
+                    <a href="services.html" class="btn-secondary">
+
+                        Explore Services
+
+                    </a>
+
+                </div>
+
+
+                <div class="hero-trust reveal-item">
+
+                    <span class="trust-dot"></span>
+
+                    Smarter lead management starts here
+
+                </div>
+
+            </div>
+
+
+            <!-- ================= DASHBOARD VISUAL ================= -->
+
+            <div class="hero-visual" aria-label="SalesAI dashboard illustration">
+
+
+                <!-- Floating Feature Cards -->
+
+                <div class="floating-feature feature-capture">
+
+                    <span class="floating-icon">♙</span>
+
+                    <span>Capture Leads</span>
+
+                </div>
+
+
+                <div class="floating-feature feature-chat">
+
+                    <span class="floating-icon">▤</span>
+
+                    <span>AI Chat Assistant</span>
+
+                </div>
+
+
+                <div class="floating-feature feature-score">
+
+                    <span class="floating-icon">▥</span>
+
+                    <span>Lead Scoring</span>
+
+                </div>
+
+
+                <div class="floating-feature feature-crm">
+
+                    <span class="floating-icon">▱</span>
+
+                    <span>CRM Dashboard</span>
+
+                </div>
+
+
+                <!-- Laptop -->
+
+                <div class="laptop">
+
+                    <div class="laptop-screen">
+
+
+                        <!-- Dashboard Header -->
+
+                        <div class="dashboard-topbar">
+
+                            <span class="dashboard-brand">
+
+                                <i></i>
+
+                                SalesAI Agent
+
+                            </span>
+
+
+                            <span class="dashboard-live">
+
+                                <b></b>
+
+                                LIVE OVERVIEW
+
+                            </span>
+
+                        </div>
+
+
+                        <!-- Dashboard Metrics -->
+
+                        <div class="dashboard-metrics">
+
+
+                            <div class="metric-card metric-blue">
+
+                                <span>Total Leads</span>
+
+                                <strong>1,248</strong>
+
+                                <small>↑ 12.8%</small>
+
+                            </div>
+
+
+                            <div class="metric-card metric-green">
+
+                                <span>Qualified</span>
+
+                                <strong>842</strong>
+
+                                <small>↑ 8.4%</small>
+
+                            </div>
+
+
+                            <div class="metric-card metric-orange">
+
+                                <span>Hot Leads</span>
+
+                                <strong>276</strong>
+
+                                <small>↑ 6.2%</small>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Dashboard Lower Section -->
+
+                        <div class="dashboard-lower">
+
+
+                            <!-- Performance Chart -->
+
+                            <div class="chart-panel">
+
+                                <div class="panel-heading">
+
+                                    <span>Lead Performance</span>
+
+                                    <span>Last 7 days⌄</span>
+
+                                </div>
+
+
+                                <div class="chart-area">
+
+                                    <div class="chart-grid"></div>
+
+
+                                    <svg class="chart-line"
+                                         viewBox="0 0 420 125"
+                                         preserveAspectRatio="none"
+                                         aria-hidden="true">
+
+                                        <defs>
+
+                                            <linearGradient id="chartFill"
+                                                x1="0" y1="0"
+                                                x2="0" y2="1">
+
+                                                <stop offset="0%"
+                                                    stop-color="#27c9ff"
+                                                    stop-opacity=".35"/>
+
+                                                <stop offset="100%"
+                                                    stop-color="#27c9ff"
+                                                    stop-opacity="0"/>
+
+                                            </linearGradient>
+
+                                        </defs>
+
+
+                                        <path class="chart-area-fill"
+                                            d="M0 104 L48 88 L92 93 L137 62 L183 74 L230 43 L276 54 L322 20 L370 31 L420 5 L420 125 L0 125 Z"/>
+
+
+                                        <path class="chart-stroke"
+                                            d="M0 104 L48 88 L92 93 L137 62 L183 74 L230 43 L276 54 L322 20 L370 31 L420 5"/>
+
+
+                                        <circle cx="322" cy="20" r="4"/>
+
+                                    </svg>
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- Recent Activity -->
+
+                            <div class="activity-panel">
+
+                                <div class="panel-heading">
+
+                                    Recent Activity
+
+                                </div>
+
+
+                                <div class="activity-row">
+
+                                    <i class="activity-check">✓</i>
+
+                                    <span>
+
+                                        <b>New lead qualified</b>
+
+                                        <small>2 minutes ago</small>
+
+                                    </span>
+
+                                </div>
+
+
+                                <div class="activity-row">
+
+                                    <i class="activity-check">✓</i>
+
+                                    <span>
+
+                                        <b>Lead score updated</b>
+
+                                        <small>8 minutes ago</small>
+
+                                    </span>
+
+                                </div>
+
+
+                                <div class="activity-row">
+
+                                    <i class="activity-check">✓</i>
+
+                                    <span>
+
+                                        <b>Enquiry received</b>
+
+                                        <small>14 minutes ago</small>
+
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Laptop Base -->
+
+                    <div class="laptop-base">
+
+                        <span></span>
+
+                    </div>
+
+                </div>
+
+
+                <!-- AI Chip -->
+
+                <div class="ai-chip">
+
+                    <span>AI</span>
+
+                    <i></i>
+
+                </div>
+
+
+                <!-- Decorative Orbits -->
+
+                <div class="visual-orbit orbit-a"></div>
+
+                <div class="visual-orbit orbit-b"></div>
+
+
+            </div>
+
+        </section>
+
+
+        <!-- ================= HOW IT WORKS ================= -->
+
+        <section class="home-features" aria-labelledby="workflow-title">
+
+
+            <div class="section-heading reveal-item">
+
+                <span class="section-eyebrow section-eyebrow-light">
+
+                    SIMPLE WORKFLOW
+
+                </span>
+
+
+                <h2 id="workflow-title">
+
+                    How It <span>Works</span>
+
+                </h2>
+
+
+                <p>
+
+                    A simple 4-step process to turn website enquiries into qualified business leads.
+
+                </p>
+
+            </div>
+
+
+            <!-- Workflow Cards -->
+
+            <div class="home-cards">
+
+
+                <!-- Card 1 -->
+
+                <article class="workflow-card reveal-card card-blue">
+
+
+                    <div class="workflow-icon">
+
+                        <svg viewBox="0 0 48 48"
+                             fill="none"
+                             aria-hidden="true">
+
+                            <rect x="10" y="6"
+                                  width="28" height="36"
+                                  rx="4"
+                                  stroke="currentColor"
+                                  stroke-width="2.8"/>
+
+                            <path d="M17 16h14M17 23h14M17 30h9"
+                                  stroke="currentColor"
+                                  stroke-width="2.8"
+                                  stroke-linecap="round"/>
+
+                            <path d="M29 6v7h9"
+                                  stroke="currentColor"
+                                  stroke-width="2.8"/>
+
+                        </svg>
+
+                    </div>
+
+
+                    <span class="card-number">01</span>
+
+
+                    <h3>1. Capture Lead</h3>
+
+
+                    <p>
+
+                        Customers submit their enquiries through the website form.
+
+                    </p>
+
+
+                    <span class="card-accent"></span>
+
+                </article>
+
+
+                <!-- Card 2 -->
+
+                <article class="workflow-card reveal-card card-purple">
+
+
+                    <div class="workflow-icon">
+
+                        <svg viewBox="0 0 48 48"
+                             fill="none"
+                             aria-hidden="true">
+
+                            <rect x="6" y="10"
+                                  width="36" height="27"
+                                  rx="7"
+                                  stroke="currentColor"
+                                  stroke-width="2.8"/>
+
+                            <path d="M17 37v5l8-5"
+                                  stroke="currentColor"
+                                  stroke-width="2.8"
+                                  stroke-linejoin="round"/>
+
+                            <circle cx="17" cy="23.5" r="2" fill="currentColor"/>
+
+                            <circle cx="24" cy="23.5" r="2" fill="currentColor"/>
+
+                            <circle cx="31" cy="23.5" r="2" fill="currentColor"/>
+
+                        </svg>
+
+                    </div>
+
+
+                    <span class="card-number">02</span>
+
+
+                    <h3>2. AI Assistant Chat</h3>
+
+
+                    <p>
+
+                        AI-powered assistant helps customers with their business requirements.
+
+                    </p>
+
+
+                    <span class="card-accent"></span>
+
+                </article>
+
+
+                <!-- Card 3 -->
+
+                <article class="workflow-card reveal-card card-green">
+
+
+                    <div class="workflow-icon">
+
+                        <svg viewBox="0 0 48 48"
+                             fill="none"
+                             aria-hidden="true">
+
+                            <path d="M7 39V27h8v12M20 39V18h8v21M33 39V8h8v31"
+                                  stroke="currentColor"
+                                  stroke-width="3"
+                                  stroke-linecap="round"/>
+
+                            <path d="m7 20 12-8 9 2 13-9"
+                                  stroke="currentColor"
+                                  stroke-width="2.8"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"/>
+
+                        </svg>
+
+                    </div>
+
+
+                    <span class="card-number">03</span>
+
+
+                    <h3>3. Auto Qualification</h3>
+
+
+                    <p>
+
+                        Leads are scored and categorized as Hot, Warm, Nurture or Disqualified.
+
+                    </p>
+
+
+                    <span class="card-accent"></span>
+
+                </article>
+
+
+                <!-- Card 4 -->
+
+                <article class="workflow-card reveal-card card-orange">
+
+
+                    <div class="workflow-icon">
+
+                        <svg viewBox="0 0 48 48"
+                             fill="none"
+                             aria-hidden="true">
+
+                            <rect x="5" y="7"
+                                  width="38" height="34"
+                                  rx="4"
+                                  stroke="currentColor"
+                                  stroke-width="2.8"/>
+
+                            <path d="M5 17h38M17 17v24M24 25h12M24 32h12"
+                                  stroke="currentColor"
+                                  stroke-width="2.8"
+                                  stroke-linecap="round"/>
+
+                        </svg>
+
+                    </div>
+
+
+                    <span class="card-number">04</span>
+
+
+                    <h3>4. CRM Dashboard</h3>
+
+
+                    <p>
+
+                        Backend CRM services support lead management, assignments, notifications and reporting.
+
+                    </p>
+
+
+                    <span class="card-accent"></span>
+
+                </article>
+
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ================= FOOTER ================= -->
+
+    <footer class="home-footer">
+
+        <p>
+
+            © 2026 SalesAI Agent
+
+            <span>|</span>
+
+            Project 01 - AI Lead Generation
+
         </p>
-        <a href="contact.html" class="btn-primary">Get a Quote →</a>
-        <a href="services.html" class="btn-secondary">Explore Services</a>
-    </section>
 
-    <section class="features">
-        <h2>How It Works</h2>
-
-        <div class="cards">
-            <div class="card">
-                <h3>1. Capture Lead</h3>
-                <p>Customers submit their enquiries through the website form.</p>
-            </div>
-
-            <div class="card">
-                <h3>2. AI Assistant Chat</h3>
-                <p>AI-powered assistant helps customers with their business requirements.</p>
-            </div>
-
-            <div class="card">
-                <h3>3. Auto Qualification</h3>
-                <p>
-                    Leads are scored and categorized as Hot, Warm, Nurture
-                    or Disqualified based on submitted information.
-                </p>
-            </div>
-
-            <div class="card">
-                <h3>4. CRM Dashboard</h3>
-                <p>
-                    Backend CRM services support lead management, assignments,
-                    notifications and reporting.
-                </p>
-            </div>
-        </div>
-    </section>
-
-    <footer>
-        <p>© 2026 SalesAI Agent | Project 01 - AI Lead Generation</p>
     </footer>
 
-    <!-- Chatbot Widget -->
-    <button class="chat-toggle" id="chat-toggle"
-        type="button" aria-label="Open AI sales assistant"
-        aria-expanded="false">💬</button>
 
-    <section class="chat-window" id="chat-window"
-        aria-label="AI sales assistant" aria-hidden="true">
+    <!-- ================= CHATBOT ================= -->
+
+    <!-- Existing chatbot IDs preserved -->
+
+    <button class="chat-toggle"
+            id="chat-toggle"
+            type="button"
+            aria-label="Open AI sales assistant"
+            aria-expanded="false">
+
+        💬
+
+    </button>
+
+
+    <section class="chat-window"
+             id="chat-window"
+             aria-label="AI sales assistant"
+             aria-hidden="true">
+
 
         <header class="chat-header">
+
             <div>
+
                 <strong>SalesAI Assistant</strong>
+
                 <span>Usually replies in a few seconds</span>
+
             </div>
-            <button class="chat-close" id="chat-close"
-                type="button" aria-label="Close chat">×</button>
+
+
+            <button class="chat-close"
+                    id="chat-close"
+                    type="button"
+                    aria-label="Close chat">
+
+                ×
+
+            </button>
+
         </header>
 
-        <div class="chat-messages" id="chat-messages" aria-live="polite">
+
+        <div class="chat-messages"
+             id="chat-messages"
+             aria-live="polite">
+
             <div class="chat-message assistant-message">
+
                 Hi! I’m the SalesAI assistant. How can I help with your business requirements?
+
             </div>
+
         </div>
 
-        <p class="chat-status" id="chat-status" role="status"></p>
+
+        <p class="chat-status"
+           id="chat-status"
+           role="status"></p>
+
 
         <form class="chat-input-area" id="chat-form">
-            <label class="visually-hidden" for="chat-input">Your message</label>
-            <input id="chat-input" name="message" type="text"
-                maxlength="4000" placeholder="Type your message..."
-                autocomplete="off" required>
-            <button id="chat-send" type="submit">Send</button>
+
+            <label class="visually-hidden" for="chat-input">
+
+                Your message
+
+            </label>
+
+
+            <input
+                id="chat-input"
+                name="message"
+                type="text"
+                maxlength="4000"
+                placeholder="Type your message..."
+                autocomplete="off"
+                required
+            >
+
+
+            <button id="chat-send" type="submit">
+
+                Send
+
+            </button>
+
         </form>
 
+
         <p class="chat-disclaimer">
+
             Please do not share passwords or sensitive personal information.
+
         </p>
+
     </section>
 
-    <!-- JavaScript -->
+
+    <!-- ================= JAVASCRIPT ================= -->
+
     <script src="config.js"></script>
+
     <script src="js/main.js"></script>
+
+    <script src="js/homepage-animations.js"></script>
+
     <script src="js/chat-widget.js"></script>
+
+
 </body>
+
 </html>

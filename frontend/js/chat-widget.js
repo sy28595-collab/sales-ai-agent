@@ -54,10 +54,14 @@
             if (!response.ok || !payload.success) {
                 throw new Error(payload.message || payload.detail || 'The assistant is temporarily unavailable.');
             }
-            const reply = payload.data?.reply;
-            if (!reply) throw new Error('The assistant returned an empty response.');
-            addMessage(reply, 'assistant');
-            status.textContent = '';
+            const data = payload.data || {};
+            if (!data.reply) throw new Error('The assistant returned an empty response.');
+            addMessage(data.reply, 'assistant');
+            if (data.lead_saved && data.lead) {
+                status.textContent = `Enquiry saved to CRM • ${data.lead.category || 'Lead'} lead • Score: ${data.lead.score ?? 'Pending'}/100`;
+            } else {
+                status.textContent = '';
+            }
         } catch (error) {
             status.textContent = error.message || 'Unable to connect. Please try again.';
         } finally {

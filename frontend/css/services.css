@@ -1,0 +1,681 @@
+/* =========================================
+   SALESAI AGENT - PREMIUM SERVICES PAGE
+========================================= */
+
+/* ---------- Base ---------- */
+
+.services-page {
+    --ink: #0b1b3a;
+    --muted: #435574;
+
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+
+    background: #f3f7ff;
+    color: var(--ink);
+
+    font-family: Inter, 'Segoe UI', Arial, sans-serif;
+}
+
+/* =========================================
+   PREMIUM SERVICES PAGE BACKGROUND
+========================================= */
+
+.services-main {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+
+    flex: 1;
+    width: 100%;
+    max-width: 100%;
+
+    margin: 0 auto;
+    padding: 25px 30px 20px;
+
+    background:
+        linear-gradient(
+            180deg,
+            #f1f6ff 0%,
+            #f8faff 48%,
+            #f0f6ff 100%
+        );
+}
+
+
+/* =========================================
+   TOP SMOOTH CURVED BACKGROUND
+========================================= */
+
+.services-main::before {
+    content: "";
+    position: absolute;
+
+    z-index: -1;
+    pointer-events: none;
+
+    top: 0;
+    left: 0;
+
+    width: 100%;
+    height: 300px;
+
+    background:
+
+        /* Left upper curved wave */
+        radial-gradient(
+            ellipse 48% 100% at 0% 0%,
+            rgba(169, 203, 255, .48) 0%,
+            rgba(197, 220, 255, .28) 48%,
+            transparent 72%
+        ),
+
+        /* Right upper curved wave */
+        radial-gradient(
+            ellipse 48% 105% at 100% 0%,
+            rgba(119, 180, 255, .40) 0%,
+            rgba(174, 210, 255, .23) 48%,
+            transparent 72%
+        ),
+
+        /* Soft central light */
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgba(255, 255, 255, .9),
+            transparent 75%
+        );
+
+    opacity: .95;
+}
+
+
+/* =========================================
+   BOTTOM LAYERED SMOOTH WAVES
+========================================= */
+
+.services-main::after {
+    content: "";
+
+    position: absolute;
+    z-index: -1;
+
+    pointer-events: none;
+
+    left: 0;
+    bottom: 0;
+
+    width: 100%;
+    height: 190px;
+
+    background:
+
+        /* Left front wave */
+        radial-gradient(
+            ellipse 58% 100% at 0% 110%,
+            rgba(91, 166, 255, .65) 0%,
+            rgba(125, 185, 255, .55) 45%,
+            transparent 46%
+        ),
+
+        /* Left second wave */
+        radial-gradient(
+            ellipse 68% 105% at 0% 118%,
+            rgba(148, 202, 255, .65) 0%,
+            rgba(177, 216, 255, .45) 48%,
+            transparent 49%
+        ),
+
+        /* Right front wave */
+        radial-gradient(
+            ellipse 58% 100% at 100% 110%,
+            rgba(100, 174, 255, .58) 0%,
+            rgba(133, 193, 255, .45) 45%,
+            transparent 46%
+        ),
+
+        /* Right second wave */
+        radial-gradient(
+            ellipse 68% 105% at 100% 118%,
+            rgba(171, 213, 255, .62) 0%,
+            rgba(194, 224, 255, .42) 48%,
+            transparent 49%
+        );
+
+    opacity: .95;
+}
+/* ---------- Heading ---------- */
+
+.services-intro {
+    position: relative;
+    z-index: 1;
+
+    text-align: center;
+    margin: 0 auto 22px;
+}
+
+.eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+
+    padding: 8px 16px;
+
+    border: 1px solid #d2e4ff;
+    border-radius: 99px;
+
+    background: #e7f1ff;
+    color: #075bd8;
+
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+}
+
+.eyebrow-dot {
+    width: 8px;
+    height: 8px;
+
+    border-radius: 50%;
+    background: #0874ff;
+
+    box-shadow: 0 0 0 4px #0874ff1c;
+}
+
+.services-intro h1 {
+    margin: 10px 0 6px;
+
+    font-size: clamp(36px, 3.5vw, 48px);
+    line-height: 1.08;
+
+    font-weight: 800;
+    letter-spacing: -2px;
+
+    color: #0a1b3b;
+}
+
+.services-intro h1 span {
+    color: #0869f5;
+}
+
+.services-intro p {
+    color: #34496c;
+    font-size: 16px;
+}
+
+.intro-rule {
+    width: 70px;
+    height: 5px;
+
+    margin: 13px auto 0;
+
+    border-radius: 9px;
+    background: linear-gradient(90deg, #1ac5ff, #1267f5);
+}
+
+/* ---------- Services Grid ---------- */
+
+.services-grid {
+    position: relative;
+    z-index: 2;
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 17px 20px;
+
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+/* ---------- Service Cards ---------- */
+
+.service-card {
+    --accent: #0874ff;
+    --soft: #e8f1ff;
+
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+
+    display: flex;
+    align-items: center;
+    gap: 19px;
+
+    min-height: 145px;
+    padding: 19px 58px 19px 22px;
+
+    border: 1px solid rgba(165, 194, 235, .55);
+    border-radius: 21px;
+
+    background:
+        radial-gradient(
+            circle at 100% 0%,
+            color-mix(in srgb, var(--accent) 13%, transparent),
+            transparent 38%
+        ),
+        linear-gradient(
+            135deg,
+            #ffffff 0%,
+            #f9fbff 65%,
+            #f1f6ff 100%
+        );
+
+    box-shadow:
+        0 10px 24px rgba(34, 83, 150, .09),
+        inset 0 1px 0 rgba(255, 255, 255, .95);
+
+    transition:
+        transform .25s ease,
+        box-shadow .25s ease,
+        border-color .25s ease;
+}
+
+/* Card colour variations */
+
+.service-card--purple {
+    --accent: #7650ed;
+    --soft: #f0ebff;
+}
+
+.service-card--green {
+    --accent: #16b96b;
+    --soft: #e7f8ef;
+}
+
+.service-card--orange {
+    --accent: #f28a35;
+    --soft: #fff1e6;
+}
+
+/* Decorative diagonal pattern */
+
+.service-card::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+
+    top: 0;
+    right: 0;
+
+    width: 45%;
+    height: 100%;
+
+    pointer-events: none;
+    opacity: .35;
+
+    background:
+        repeating-linear-gradient(
+            135deg,
+            transparent 0,
+            transparent 11px,
+            color-mix(in srgb, var(--accent) 12%, transparent) 12px,
+            transparent 14px
+        );
+
+    mask-image: linear-gradient(to left, black, transparent);
+}
+
+/* Coloured top accent */
+
+.service-card::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+
+    top: 0;
+    left: 22px;
+
+    width: 55px;
+    height: 3px;
+
+    border-radius: 0 0 5px 5px;
+
+    background: var(--accent);
+}
+
+/* Card hover */
+
+.service-card:hover {
+    transform: translateY(-5px);
+
+    border-color: color-mix(in srgb, var(--accent) 40%, white);
+
+    box-shadow:
+        0 18px 35px rgba(25, 75, 145, .13),
+        0 4px 12px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* ---------- Icons ---------- */
+
+.service-icon {
+    position: relative;
+    z-index: 2;
+
+    flex: 0 0 68px;
+
+    width: 68px;
+    height: 68px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 19px;
+
+    background: var(--soft);
+    color: var(--accent);
+
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .65);
+}
+
+.service-icon svg {
+    width: 37px;
+    height: 37px;
+}
+
+/* ---------- Card Content ---------- */
+
+.service-copy {
+    position: relative;
+    z-index: 2;
+
+    min-width: 0;
+}
+
+.service-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+
+    margin-bottom: 6px;
+}
+
+.service-title-row h2 {
+    color: #0b1b3a;
+
+    font-size: 19px;
+    line-height: 1.25;
+    letter-spacing: -.5px;
+}
+
+.service-copy p {
+    max-width: 430px;
+
+    color: #435574;
+
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+/* ---------- Status Badges ---------- */
+
+.service-tag {
+    display: inline-flex;
+    align-items: center;
+
+    padding: 5px 10px;
+
+    border-radius: 99px;
+
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 800;
+
+    white-space: nowrap;
+}
+
+.tag-live {
+    background: #e7f8ef;
+    color: #11864d;
+}
+
+.tag-planned {
+    background: #fff1e6;
+    color: #c66a1d;
+}
+
+/* ---------- Card Arrow ---------- */
+
+.service-arrow {
+    position: absolute;
+    z-index: 3;
+
+    right: 17px;
+    bottom: 17px;
+
+    width: 35px;
+    height: 35px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 50%;
+
+    background: #fff;
+    color: var(--accent);
+
+    text-decoration: none;
+
+    font-size: 21px;
+    font-weight: 700;
+
+    box-shadow: 0 5px 15px #0f366e21;
+
+    transition: transform .2s ease;
+}
+
+.service-arrow:hover {
+    transform: translate(3px, -3px);
+}
+
+/* ---------- Note and Footer ---------- */
+
+.services-note {
+    position: relative;
+    z-index: 2;
+
+    margin: 15px auto 0;
+
+    text-align: center;
+
+    color: #637594;
+    font-size: 12px;
+}
+
+.services-footer {
+    margin-top: 0;
+    padding: 14px 20px;
+
+    background: #071a3b;
+    color: #a9bad5;
+
+    text-align: center;
+    font-size: 12px;
+}
+
+.services-footer p {
+    margin: 0;
+}
+
+.services-footer span {
+    padding: 0 7px;
+    color: #536b91;
+}
+
+/* =========================================
+   DARK MODE
+========================================= */
+
+body.dark.services-page {
+    background: #0b1428;
+    color: #e5edff;
+}
+
+body.dark.services-page .services-main {
+    background:
+        radial-gradient(
+            ellipse at 50% 10%,
+            #1b3558,
+            transparent 75%
+        ),
+        linear-gradient(180deg, #0d1b32, #0b1428);
+}
+
+body.dark.services-page .services-intro h1,
+body.dark.services-page .service-title-row h2 {
+    color: #f1f6ff;
+}
+
+body.dark.services-page .services-intro p,
+body.dark.services-page .service-copy p,
+body.dark.services-page .services-note {
+    color: #b6c5dd;
+}
+
+body.dark.services-page .eyebrow {
+    background: #142c50;
+    border-color: #254b7c;
+    color: #8fc5ff;
+}
+
+body.dark.services-page .service-card {
+    background:
+        radial-gradient(
+            circle at 100% 0%,
+            color-mix(in srgb, var(--accent) 13%, transparent),
+            transparent 40%
+        ),
+        linear-gradient(135deg, #192c49, #14243d);
+
+    border-color: #2b4263;
+    box-shadow: 0 12px 28px #0003;
+}
+
+body.dark.services-page .service-arrow {
+    background: #203858;
+}
+
+body.dark.services-page .service-card::before {
+    opacity: .16;
+}
+
+/* =========================================
+   LAPTOP SCREEN OPTIMIZATION
+========================================= */
+
+@media (min-width: 681px) and (max-height: 850px) {
+
+    .services-main {
+        padding-top: 18px;
+        padding-bottom: 14px;
+    }
+
+    .services-intro {
+        margin-bottom: 17px;
+    }
+
+    .services-intro h1 {
+        font-size: 40px;
+        margin: 8px 0 5px;
+    }
+
+    .intro-rule {
+        margin-top: 10px;
+    }
+
+    .service-card {
+        min-height: 135px;
+        padding-top: 15px;
+        padding-bottom: 15px;
+    }
+
+    .services-note {
+        margin-top: 11px;
+    }
+
+    .services-footer {
+        padding: 11px;
+    }
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 900px) {
+.service-card {
+        gap: 16px;
+        padding-left: 20px;
+    }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+
+@media (max-width: 680px) {
+/* Main Background */
+    .services-main {
+        padding: 32px 16px 24px;
+    }
+
+    /* Top Smooth Wave */
+    .services-main::before {
+        height: 220px;
+    }
+
+    /* Bottom Layered Waves */
+    .services-main::after {
+        height: 140px;
+    }
+
+    .services-intro {
+        margin-bottom: 24px;
+    }
+
+    .services-intro h1 {
+        font-size: 36px;
+    }
+
+    /* Services Grid */
+    .services-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    /* Service Cards */
+    .service-card {
+        min-height: 145px;
+    }
+}
+/* Small mobile screens */
+
+@media (max-width: 390px) {
+
+    .service-card {
+        gap: 13px;
+        padding: 20px 54px 20px 15px;
+    }
+
+    .service-icon {
+        flex-basis: 56px;
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+    }
+
+    .service-icon svg {
+        width: 32px;
+        height: 32px;
+    }
+
+    .service-title-row h2 {
+        font-size: 17px;
+    }
+
+    .service-copy p {
+        font-size: 12px;
+    }
+}
