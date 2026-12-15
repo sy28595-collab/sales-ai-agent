@@ -1,266 +1,583 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#071a3b">
+
     <title>Get a Quote - SalesAI Agent</title>
 
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/navbar.css">
     <link rel="stylesheet" href="css/contact.css">
     <link rel="stylesheet" href="css/chat-widget.css">
+
 </head>
 
 <body class="contact-page">
 
-<header class="site-header">
-    <nav class="navbar">
-        <a href="index.html" class="logo">
-            <span class="logo-mark"><i></i><i></i><i></i></span>
-            <span>SalesAI Agent</span>
-        </a>
+    <!-- =====================================
+         SHARED NAVBAR
+    ====================================== -->
 
-        <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="about.html">About Us</a></li>
-            <li><a href="services.html">Services</a></li>
-            <li><a href="contact.html" class="active">Contact</a></li>
-            <li><a href="contact.html" class="btn-nav">Get a Quote <span>↗</span></a></li>
-            <li><button id="theme-toggle" aria-label="Toggle theme">◐</button></li>
-        </ul>
-    </nav>
-</header>
+    <header class="site-header">
 
-<main>
+        <nav class="navbar" aria-label="Main navigation">
 
-    <section class="contact-hero">
+            <!-- Logo -->
+            <a class="logo" href="index.html">
 
-        <div class="contact-orb orb-one"></div>
-        <div class="contact-orb orb-two"></div>
-
-        <div class="contact-container">
-
-            <!-- LEFT CONTENT -->
-            <div class="contact-info">
-
-                <span class="section-tag">
-                    <span class="tag-dot"></span>
-                    LET'S BUILD SOMETHING SMARTER
+                <span class="logo-mark" aria-hidden="true">
+                    <i></i>
+                    <i></i>
+                    <i></i>
                 </span>
 
-                <h1>
-                    Let's Turn Your
-                    <span>Leads Into</span>
-                    Customers.
-                </h1>
+                <span>SalesAI Agent</span>
 
-                <p class="contact-description">
-                    Tell us about your business goals. Our team will help
-                    you discover how AI-powered automation can simplify
-                    your sales process and accelerate growth.
-                </p>
+            </a>
 
-                <div class="contact-benefits">
 
-                    <div class="benefit-item">
-                        <div class="benefit-icon">✦</div>
-                        <div>
-                            <h3>Smart Lead Generation</h3>
-                            <p>Find and capture better business opportunities.</p>
+            <!-- Navigation Links -->
+            <ul class="nav-links">
+
+                <li>
+                    <a href="index.html">Home</a>
+                </li>
+
+                <li>
+                    <a href="about.html">About Us</a>
+                </li>
+
+                <li>
+                    <a href="services.html">Services</a>
+                </li>
+
+                <li>
+                    <a href="contact.html"
+                       class="active"
+                       aria-current="page">
+                        Contact
+                    </a>
+                </li>
+
+                <li>
+                    <a href="contact.html" class="btn-nav">
+                        Get a Quote
+                        <span aria-hidden="true">↗</span>
+                    </a>
+                </li>
+
+                <li>
+                    <button
+                        id="theme-toggle"
+                        type="button"
+                        aria-label="Toggle dark mode">
+                        🌙
+                    </button>
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </header>
+
+
+    <!-- =====================================
+         MAIN CONTENT
+    ====================================== -->
+
+    <main>
+
+        <section class="contact-hero">
+
+            <!-- Background Elements -->
+            <div class="contact-orb orb-one"></div>
+            <div class="contact-orb orb-two"></div>
+
+
+            <div class="contact-container">
+
+
+                <!-- =================================
+                     LEFT CONTENT
+                ================================== -->
+
+                <div class="contact-info">
+
+                    <span class="section-tag">
+
+                        <span class="tag-dot"></span>
+
+                        LET'S BUILD SOMETHING SMARTER
+
+                    </span>
+
+
+                    <h1>
+
+                        Let's Turn Your
+
+                        <span>Leads Into</span>
+
+                        Customers.
+
+                    </h1>
+
+
+                    <p class="contact-description">
+
+                        Tell us about your business goals. Our team will help
+                        you discover how AI-powered automation can simplify
+                        your sales process and accelerate growth.
+
+                    </p>
+
+
+                    <!-- Benefits -->
+
+                    <div class="contact-benefits">
+
+
+                        <div class="benefit-item">
+
+                            <div class="benefit-icon">
+                                ✦
+                            </div>
+
+                            <div>
+
+                                <h3>
+                                    Smart Lead Generation
+                                </h3>
+
+                                <p>
+                                    Find and capture better business opportunities.
+                                </p>
+
+                            </div>
+
                         </div>
+
+
+                        <div class="benefit-item">
+
+                            <div class="benefit-icon">
+                                ↗
+                            </div>
+
+                            <div>
+
+                                <h3>
+                                    Intelligent Automation
+                                </h3>
+
+                                <p>
+                                    Automate repetitive sales and follow-up tasks.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="benefit-item">
+
+                            <div class="benefit-icon">
+                                ◎
+                            </div>
+
+                            <div>
+
+                                <h3>
+                                    Solutions Built Around You
+                                </h3>
+
+                                <p>
+                                    Get solutions aligned with your business needs.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
                     </div>
 
-                    <div class="benefit-item">
-                        <div class="benefit-icon">↗</div>
-                        <div>
-                            <h3>Intelligent Automation</h3>
-                            <p>Automate repetitive sales and follow-up tasks.</p>
-                        </div>
+
+                    <!-- Contact Note -->
+
+                    <div class="contact-note">
+
+                        <span class="note-line"></span>
+
+                        <p>
+                            Let's create a smarter way to grow your business.
+                        </p>
+
                     </div>
 
-                    <div class="benefit-item">
-                        <div class="benefit-icon">◎</div>
-                        <div>
-                            <h3>Solutions Built Around You</h3>
-                            <p>Get solutions aligned with your business needs.</p>
-                        </div>
-                    </div>
 
                 </div>
 
-                <div class="contact-note">
-                    <span class="note-line"></span>
-                    <p>Let's create a smarter way to grow your business.</p>
-                </div>
-
-            </div>
 
 
-            <!-- RIGHT FORM -->
-            <div class="quote-card">
+                <!-- =================================
+                     RIGHT CONTACT FORM
+                ================================== -->
 
-                <div class="form-heading">
-                    <div>
-                        <span class="form-eyebrow">START A CONVERSATION</span>
-                        <h2>Get a Quote</h2>
-                        <p>Share a few details and we'll get back to you.</p>
+                <div class="quote-card">
+
+
+                    <!-- Form Heading -->
+
+                    <div class="form-heading">
+
+                        <div>
+
+                            <span class="form-eyebrow">
+                                START A CONVERSATION
+                            </span>
+
+                            <h2>
+                                Get a Quote
+                            </h2>
+
+                            <p>
+                                Share a few details and we'll get back to you.
+                            </p>
+
+                        </div>
+
+
+                        <div class="form-heading-icon">
+                            ↗
+                        </div>
+
                     </div>
 
-                    <div class="form-heading-icon">↗</div>
-                </div>
 
-                <form id="leadForm">
 
-                    <div class="form-row">
+                    <!-- Contact Form -->
+
+                    <form id="leadForm">
+
+
+                        <!-- Name and Email -->
+
+                        <div class="form-row">
+
+
+                            <div class="form-group">
+
+                                <label for="lead-name">
+                                    Full Name <span>*</span>
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="lead-name"
+                                    name="name"
+                                    placeholder="Enter your full name"
+                                    maxlength="150"
+                                    required
+                                >
+
+                            </div>
+
+
+
+                            <div class="form-group">
+
+                                <label for="lead-email">
+                                    Email Address <span>*</span>
+                                </label>
+
+                                <input
+                                    type="email"
+                                    id="lead-email"
+                                    name="email"
+                                    placeholder="you@example.com"
+                                    maxlength="255"
+                                    required
+                                >
+
+                            </div>
+
+
+                        </div>
+
+
+
+                        <!-- Phone and Company -->
+
+                        <div class="form-row">
+
+
+                            <div class="form-group">
+
+                                <label for="lead-phone">
+                                    Phone Number <span>*</span>
+                                </label>
+
+                                <input
+                                    type="tel"
+                                    id="lead-phone"
+                                    name="phone"
+                                    placeholder="Enter phone number"
+                                    maxlength="30"
+                                    required
+                                >
+
+                            </div>
+
+
+
+                            <div class="form-group">
+
+                                <label for="lead-company">
+                                    Company Name
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="lead-company"
+                                    name="company"
+                                    placeholder="Your company name"
+                                    maxlength="200"
+                                >
+
+                            </div>
+
+
+                        </div>
+
+
+
+                        <!-- Service Selection -->
 
                         <div class="form-group">
-                            <label for="lead-name">Full Name <span>*</span></label>
-                            <input
-                                type="text"
-                                id="lead-name"
-                                name="name"
-                                placeholder="Enter your full name"
-                                maxlength="150"
+
+                            <label for="lead-service">
+
+                                Service You're Interested In
+
+                                <span>*</span>
+
+                            </label>
+
+
+                            <select
+                                id="lead-service"
+                                name="service"
                                 required
                             >
+
+                                <option value="" disabled selected>
+                                    Select a service
+                                </option>
+
+                                <option value="AI Lead Capture">
+                                    AI Lead Capture
+                                </option>
+
+                                <option value="AI Chat Assistant">
+                                    AI Chat Assistant
+                                </option>
+
+                                <option value="Lead Scoring">
+                                    Lead Scoring
+                                </option>
+
+                                <option value="Auto Follow-up">
+                                    Auto Follow-up
+                                </option>
+
+                            </select>
+
                         </div>
 
+
+
+                        <!-- Requirements -->
+
                         <div class="form-group">
-                            <label for="lead-email">Email Address <span>*</span></label>
+
+                            <label for="lead-message">
+                                Tell Us About Your Requirements
+                            </label>
+
+                            <textarea
+                                id="lead-message"
+                                name="message"
+                                rows="4"
+                                placeholder="Describe your business requirements or goals..."
+                            ></textarea>
+
+                        </div>
+
+
+
+                        <!-- Consent Checkbox -->
+
+                        <div class="checkbox-row">
+
                             <input
-                                type="email"
-                                id="lead-email"
-                                name="email"
-                                placeholder="you@example.com"
-                                maxlength="255"
+                                type="checkbox"
+                                id="lead-consent"
+                                name="consent"
+                                value="true"
                                 required
                             >
+
+                            <label for="lead-consent">
+
+                                I agree to be contacted regarding my enquiry.
+
+                            </label>
+
                         </div>
 
-                    </div>
 
 
-                    <div class="form-row">
+                        <!-- Submit Button -->
 
-                        <div class="form-group">
-                            <label for="lead-phone">Phone Number <span>*</span></label>
-                            <input
-                                type="tel"
-                                id="lead-phone"
-                                name="phone"
-                                placeholder="Enter phone number"
-                                maxlength="30"
-                                required
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="lead-company">Company Name</label>
-                            <input
-                                type="text"
-                                id="lead-company"
-                                name="company"
-                                placeholder="Your company name"
-                                maxlength="200"
-                            >
-                        </div>
-
-                    </div>
-
-
-                    <div class="form-group">
-                        <label for="lead-service">Service You're Interested In <span>*</span></label>
-
-                        <select id="lead-service" name="service" required>
-                            <option value="" disabled selected>Select a service</option>
-                            <option value="AI Lead Capture">AI Lead Capture</option>
-                            <option value="AI Chat Assistant">AI Chat Assistant</option>
-                            <option value="Lead Scoring">Lead Scoring</option>
-                            <option value="Auto Follow-up">Auto Follow-up</option>
-                        </select>
-                    </div>
-
-
-                    <div class="form-group">
-                        <label for="lead-message">Tell Us About Your Requirements</label>
-
-                        <textarea
-                            id="lead-message"
-                            name="message"
-                            rows="4"
-                            placeholder="Describe your business requirements or goals..."
-                        ></textarea>
-                    </div>
-
-
-                    <div class="checkbox-row">
-                        <input
-                            type="checkbox"
-                            id="lead-consent"
-                            name="consent"
-                            value="true"
-                            required
+                        <button
+                            type="submit"
+                            class="submit-btn"
                         >
 
-                        <label for="lead-consent">
-                            I agree to be contacted regarding my enquiry.
-                        </label>
-                    </div>
+                            <span>
+                                Submit Enquiry
+                            </span>
+
+                            <span class="submit-arrow">
+                                →
+                            </span>
+
+                        </button>
 
 
-                    <button type="submit" class="submit-btn">
-                        <span>Submit Enquiry</span>
-                        <span class="submit-arrow">→</span>
-                    </button>
 
-                    <p id="form-msg" role="status" aria-live="polite"></p>
+                        <!-- Form Message -->
 
-                    <div class="form-footer">
-                        <span>🔒 Your information stays confidential.</span>
-                    </div>
+                        <p
+                            id="form-msg"
+                            role="status"
+                            aria-live="polite">
+                        </p>
 
-                </form>
+
+
+                        <!-- Privacy Message -->
+
+                        <div class="form-footer">
+
+                            <span>
+                                🔒 Your information stays confidential.
+                            </span>
+
+                        </div>
+
+
+                    </form>
+
+                </div>
+
 
             </div>
 
+        </section>
+
+    </main>
+
+
+
+    <!-- =====================================
+         FOOTER
+    ====================================== -->
+
+    <footer class="site-footer">
+
+        <p>
+            © 2026 SalesAI Agent. All rights reserved.
+        </p>
+
+    </footer>
+
+<!-- =====================================
+     CHATBOT
+====================================== -->
+
+<button
+    id="chat-toggle"
+    class="chat-toggle"
+    type="button"
+    aria-label="Open chat">
+    💬
+</button>
+
+
+<!-- CHATBOT WINDOW -->
+<div id="chat-window" class="chat-window">
+
+    <div class="chat-header">
+        <div>
+            <strong>SalesAI Assistant</strong>
+            <span>Online</span>
         </div>
 
-    </section>
-
-</main>
-
-
-<footer class="site-footer">
-    <p>© 2026 SalesAI Agent. All rights reserved.</p>
-</footer>
-
-
-<!-- CHATBOT -->
-<button id="chat-toggle" aria-label="Open chat">💬</button>
-
-<div id="chat-window">
-    <div class="chat-header">
-        <span>SalesAI Assistant</span>
-        <button id="chat-close" aria-label="Close chat">×</button>
+        <button
+            id="chat-close"
+            class="chat-close"
+            type="button"
+            aria-label="Close chat">
+            ×
+        </button>
     </div>
 
-    <div id="chat-status"></div>
-    <div id="chat-messages"></div>
+    <div id="chat-status" class="chat-status"></div>
 
-    <form id="chat-form">
+    <div id="chat-messages" class="chat-messages"></div>
+
+    <form id="chat-form" class="chat-input-area">
+
         <input
             type="text"
             id="chat-input"
             placeholder="Type your message..."
-            autocomplete="off"
-        >
-        <button type="submit" id="chat-send">➤</button>
+            autocomplete="off">
+
+        <button type="submit" id="chat-send">
+            ➤
+        </button>
+
     </form>
+
+    <div class="chat-disclaimer">
+        AI-generated responses may not always be accurate.
+    </div>
+
 </div>
 
 
-<script src="config.js"></script>
-<script src="js/main.js"></script>
-<script src="js/chat-widget.js"></script>
+    <!-- =====================================
+         JAVASCRIPT
+    ====================================== -->
+
+    <script src="config.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/chat-widget.js"></script>
+
 
 </body>
 </html>
