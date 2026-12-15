@@ -1,0 +1,182 @@
+/* =========================================
+   SALES AI AGENT - COMMON PREMIUM NAVBAR
+========================================= */
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    width: 100%;
+    background: rgba(4, 17, 48, 0.97);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(16px);
+}
+
+.site-header .navbar {
+    min-height: 74px;
+    max-width: 1600px;
+    margin: auto;
+    padding: 10px clamp(20px, 5vw, 76px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    background: transparent;
+}
+
+/* LOGO */
+
+.site-header .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #fff;
+    font-size: 23px;
+    font-weight: 750;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.logo-mark {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 31px;
+}
+
+.logo-mark i {
+    display: block;
+    width: 9px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #39d7ff, #0871ff);
+    box-shadow: 0 0 12px rgba(0, 139, 255, 0.35);
+}
+
+.logo-mark i:nth-child(1) {
+    height: 15px;
+}
+
+.logo-mark i:nth-child(2) {
+    height: 23px;
+}
+
+.logo-mark i:nth-child(3) {
+    height: 31px;
+}
+
+/* NAV LINKS */
+
+.site-header .nav-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(18px, 2.8vw, 42px);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.site-header .nav-links a {
+    position: relative;
+    color: #dce8ff;
+    font-size: 15px;
+    font-weight: 550;
+    text-decoration: none;
+    padding: 12px 0;
+    transition: color 0.3s ease;
+}
+
+.site-header .nav-links a:not(.btn-nav)::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 3px;
+    width: 0;
+    height: 2px;
+    background: #35caff;
+    border-radius: 5px;
+    transition: width 0.3s ease;
+}
+
+.site-header .nav-links a:hover,
+.site-header .nav-links a.active {
+    color: #fff;
+}
+
+.site-header .nav-links a:hover::after,
+.site-header .nav-links a.active::after {
+    width: 100%;
+}
+
+/* GET A QUOTE BUTTON */
+
+.site-header .nav-links a.btn-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 22px;
+    border-radius: 13px;
+    color: #fff;
+    font-weight: 650;
+    background: linear-gradient(110deg, #0874ff, #167fff);
+    box-shadow: 0 5px 20px rgba(0, 110, 255, 0.2);
+    transition: all 0.3s ease;
+}
+
+.site-header .nav-links a.btn-nav:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 28px rgba(0, 126, 255, 0.4);
+}
+
+/* THEME BUTTON */
+
+#theme-toggle {
+    width: 45px;
+    height: 42px;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 12px;
+    background: rgba(255,255,255,0.04);
+    color: white;
+    font-size: 19px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+#theme-toggle:hover {
+    background: rgba(255,255,255,0.13);
+    transform: rotate(8deg);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 850px) {
+    .site-header .navbar {
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 13px 18px;
+    }
+
+    .site-header .nav-links {
+        width: 100%;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 520px) {
+    .site-header .logo {
+        font-size: 20px;
+    }
+
+    .site-header .nav-links {
+        gap: 15px;
+    }
+
+    .site-header .nav-links a {
+        font-size: 13px;
+    }
+
+    .site-header .nav-links a.btn-nav {
+        padding: 10px 13px;
+    }
+}
