@@ -1248,24 +1248,31 @@ def get_dashboard_summary(db: Session) -> dict:
 
 
 def get_dashboard_reports(db: Session) -> dict:
-    """Return CRM reports aggregated across all leads."""
+    """Return CRM reports aggregated across all non-duplicate leads."""
 
-    # Count every lead, including duplicates
+        # Count all leads, including duplicates
     total_leads = db.scalar(
         select(func.count(Lead.id))
     ) or 0
 
-    # Complete dataset for report breakdowns
-    by_status = count_leads_by(db, "status")
-    by_category = count_leads_by(db, "category")
-    by_source = count_leads_by(db, "source")
-    by_pipeline_stage = count_leads_by(db, "pipeline_stage")
-
-    # Exclude duplicates for conversion calculations
-    eligible_by_status = count_leads_by(
+    by_status = count_leads_by(
         db, "status", include_duplicates=False
     )
 
+    by_category = count_leads_by(
+        db, "category", include_duplicates=False
+    )
+
+    by_source = count_leads_by(
+        db, "source", include_duplicates=False
+    )
+
+    by_pipeline_stage = count_leads_by(
+        db, "pipeline_stage", include_duplicates=False
+    )
+    eligible_by_status = count_leads_by(
+    db, "status", include_duplicates=False
+    )
     total_eligible = sum(eligible_by_status.values())
     converted_leads = eligible_by_status.get("converted", 0)
 
@@ -1284,3 +1291,4 @@ def get_dashboard_reports(db: Session) -> dict:
         "by_source": by_source,
         "by_pipeline_stage": by_pipeline_stage,
     }
+
