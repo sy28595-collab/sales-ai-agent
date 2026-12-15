@@ -1,0 +1,621 @@
+/* =========================================================
+   SalesAI website theme
+   Gives the public website the same look as the CRM dashboard
+   (css/dashboard.css): sunset coral + pink, cream and plum,
+   glass cards, light and dark mode.
+
+   Load this file LAST on every website page. It only changes
+   colours, borders, shadows and fonts; layout stays in the
+   page stylesheets (style, navbar, homepage, services,
+   contact, chat-widget).
+   ========================================================= */
+
+:root {
+    --brand-50: #fff6f1;
+    --brand-100: #ffeadf;
+    --brand-200: #ffd0bb;
+    --brand-400: #fd8459;
+    --brand-500: #f97316;
+    --brand-600: #e8590c;
+    --accent-400: #f472b6;
+    --accent-500: #ec4899;
+    --accent-600: #db2777;
+
+    --site-bg: #fffaf5;
+    --site-surface: rgba(255, 255, 255, .78);
+    --site-surface-solid: #ffffff;
+    --site-surface-2: rgba(120, 53, 15, .04);
+    --site-border: rgba(124, 45, 18, .10);
+    --site-border-strong: rgba(124, 45, 18, .18);
+    --site-text: #1c1917;
+    --site-text-2: #57534e;
+    --site-text-3: #78716c;
+    --site-ring: 0 0 0 4px rgba(249, 115, 22, .18);
+    --site-shadow-card: 0 1px 2px rgba(67, 20, 7, .04), 0 10px 28px -12px rgba(67, 20, 7, .14);
+    --site-shadow-lift: 0 22px 44px -20px rgba(190, 70, 40, .38);
+    --site-grad: linear-gradient(100deg, var(--brand-500), var(--accent-500));
+    --site-plum: #160b14;
+    --site-plum-2: #231321;
+
+    /* Variables the page stylesheets already use */
+    --home-ink: #1c1917;
+    --home-muted: #57534e;
+    --home-blue: #f97316;
+    --home-cyan: #ec4899;
+    --ink: #1c1917;
+    --muted: #57534e;
+    --navy: #160b14;
+    --blue: #f97316;
+    --blue-light: #fd8459;
+    --text: #1c1917;
+    --border: rgba(124, 45, 18, .10);
+}
+
+body.dark {
+    --site-bg: #160b14;
+    --site-surface: rgba(35, 19, 33, .72);
+    --site-surface-solid: #231321;
+    --site-surface-2: rgba(255, 255, 255, .03);
+    --site-border: rgba(255, 255, 255, .08);
+    --site-border-strong: rgba(255, 255, 255, .14);
+    --site-text: #f5f5f4;
+    --site-text-2: #d6d3d1;
+    --site-text-3: #a8a29e;
+    --site-shadow-card: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 30px -12px rgba(0, 0, 0, .55);
+    --home-ink: #f5f5f4;
+    --home-muted: #d6d3d1;
+    --ink: #f5f5f4;
+    --muted: #d6d3d1;
+    --text: #f5f5f4;
+    --border: rgba(255, 255, 255, .08);
+    color-scheme: dark;
+}
+
+/* ---------- Base ---------- */
+body,
+body.home-page,
+.services-page,
+.contact-page {
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--site-bg);
+    color: var(--site-text);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color .3s ease, color .3s ease;
+}
+body.dark,
+body.dark.home-page,
+body.dark.services-page,
+body.dark.contact-page { background: var(--site-bg); color: var(--site-text); }
+
+::selection { background: rgba(249, 115, 22, .22); }
+
+/* Warm ambient glow behind every page (same feel as the dashboard blobs) */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(46vw 46vw at -8% -10%, rgba(249, 115, 22, .16), transparent 65%),
+        radial-gradient(40vw 40vw at 108% 25%, rgba(236, 72, 153, .12), transparent 65%),
+        radial-gradient(36vw 36vw at 45% 115%, rgba(251, 146, 60, .12), transparent 65%);
+}
+body.dark::before { opacity: .7; }
+
+/* ---------- Header ---------- */
+.site-header {
+    background: rgba(255, 250, 245, .82);
+    border-bottom: 1px solid var(--site-border);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .6);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+body.dark .site-header { background: rgba(22, 11, 20, .82); box-shadow: none; }
+
+.site-header .logo,
+.logo { color: var(--site-text); }
+.logo-mark i {
+    background: linear-gradient(180deg, var(--brand-400), var(--accent-500));
+    box-shadow: 0 0 12px rgba(236, 72, 153, .3);
+}
+
+.site-header .nav-links a,
+.nav-links a { color: var(--site-text-2); }
+.site-header .nav-links a:hover,
+.site-header .nav-links a.active,
+.nav-links a:hover,
+.nav-links a.active { color: var(--site-text); }
+.site-header .nav-links a:not(.btn-nav)::after { background: var(--site-grad); }
+
+.site-header .nav-links a.btn-nav,
+.btn-nav {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    background: var(--site-grad);
+    box-shadow: 0 10px 24px -10px rgba(236, 72, 153, .55);
+}
+.site-header .nav-links a.btn-nav:hover { color: #fff; box-shadow: 0 14px 30px -10px rgba(236, 72, 153, .65); }
+
+#theme-toggle {
+    border: 1px solid var(--site-border-strong);
+    background: var(--site-surface);
+    color: var(--site-text);
+}
+#theme-toggle:hover { background: var(--site-surface-solid); }
+
+/* Shine across gradient buttons on hover, like the dashboard */
+.site-header .nav-links a.btn-nav::before,
+.hero-actions .btn-primary::before,
+.contact-page .submit-btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent);
+    transform: translateX(-160%) skewX(-20deg);
+    pointer-events: none;
+}
+.site-header .nav-links a.btn-nav:hover::before,
+.hero-actions .btn-primary:hover::before,
+.contact-page .submit-btn:hover::before { animation: site-sheen .9s ease-out; }
+@keyframes site-sheen {
+    0% { transform: translateX(-160%) skewX(-20deg); }
+    100% { transform: translateX(320%) skewX(-20deg); }
+}
+
+/* ---------- Shared pills and headings ---------- */
+.hero-eyebrow,
+.section-eyebrow,
+.eyebrow {
+    border: 1px solid var(--brand-200);
+    background: var(--brand-50);
+    color: var(--brand-600);
+}
+body.dark .hero-eyebrow,
+body.dark .section-eyebrow,
+body.dark.services-page .eyebrow {
+    border-color: rgba(249, 115, 22, .3);
+    background: rgba(249, 115, 22, .12);
+    color: #fdba74;
+}
+.eyebrow-spark { color: var(--accent-500); }
+.eyebrow-dot { background: var(--brand-500); box-shadow: 0 0 0 4px rgba(249, 115, 22, .14); }
+
+/* Gradient text for highlighted words */
+.home-page .home-hero h1 span,
+.section-heading h2 span,
+.services-intro h1 span,
+.contact-page .contact-info h1 span {
+    color: transparent;
+    background: linear-gradient(100deg, var(--brand-500), var(--accent-500));
+    -webkit-background-clip: text;
+    background-clip: text;
+}
+
+/* ---------- Homepage ---------- */
+body.home-page { background: var(--site-bg); }
+.home-main,
+body.dark.home-page .home-main {
+    background:
+        radial-gradient(ellipse 48% 29% at 0% 0%, rgba(253, 132, 89, .20), transparent 74%),
+        radial-gradient(ellipse 48% 30% at 100% 0%, rgba(244, 114, 182, .16), transparent 74%),
+        transparent;
+}
+.home-main::before {
+    background:
+        radial-gradient(ellipse 48% 100% at 0% 0%, rgba(255, 208, 187, .30), transparent 72%),
+        radial-gradient(ellipse 48% 105% at 100% 0%, rgba(251, 207, 232, .26), transparent 72%);
+}
+.home-main::after {
+    background:
+        radial-gradient(ellipse 58% 100% at 0% 110%, rgba(253, 132, 89, .22) 0%, transparent 46%),
+        radial-gradient(ellipse 68% 105% at 0% 118%, rgba(255, 208, 187, .30) 0%, transparent 49%),
+        radial-gradient(ellipse 58% 100% at 100% 110%, rgba(244, 114, 182, .20) 0%, transparent 46%),
+        radial-gradient(ellipse 68% 105% at 100% 118%, rgba(251, 207, 232, .28) 0%, transparent 49%);
+}
+body.dark.home-page .home-main::before,
+body.dark.home-page .home-main::after { opacity: .35; }
+
+.home-page .home-hero h1,
+.section-heading h2,
+.workflow-card h3 { color: var(--site-text); }
+.hero-tagline { color: var(--site-text); }
+.hero-sub,
+.section-heading p,
+.workflow-card p { color: var(--site-text-2); }
+.hero-trust { color: var(--site-text-3); }
+body.dark.home-page .home-hero h1,
+body.dark.home-page .section-heading h2,
+body.dark.home-page .workflow-card h3 { color: var(--site-text); }
+body.dark.home-page .hero-sub,
+body.dark.home-page .hero-trust,
+body.dark.home-page .section-heading p,
+body.dark.home-page .workflow-card p,
+body.dark .hero-tagline { color: var(--site-text-2); }
+
+.hero-actions .btn-primary {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    background: var(--site-grad);
+    box-shadow: 0 10px 24px -10px rgba(236, 72, 153, .55);
+}
+.hero-actions .btn-primary:hover { box-shadow: 0 14px 30px -10px rgba(236, 72, 153, .65); }
+.hero-actions .btn-secondary,
+body.dark.home-page .hero-actions .btn-secondary {
+    color: var(--site-text);
+    border: 1px solid var(--site-border-strong);
+    background: var(--site-surface);
+}
+.hero-actions .btn-secondary:hover { background: var(--site-surface-solid); box-shadow: var(--site-shadow-card); }
+
+/* Hero illustration: same plum dashboard look */
+.laptop { filter: drop-shadow(0 24px 28px rgba(124, 45, 18, .18)); }
+.laptop-screen {
+    border-color: #2d1a2a;
+    background: linear-gradient(145deg, #2a1627, #160b14);
+    box-shadow:
+        inset 0 0 0 1px rgba(253, 132, 89, .22),
+        0 0 0 1px rgba(255, 255, 255, .6),
+        0 0 34px rgba(236, 72, 153, .2);
+}
+.dashboard-topbar { color: #fff6f1; }
+.dashboard-brand i { background: var(--brand-400); box-shadow: 0 0 10px var(--brand-400); }
+.dashboard-live { color: #d6b8c8; }
+.metric-card {
+    border: 1px solid rgba(253, 132, 89, .2);
+    background: rgba(249, 115, 22, .14);
+    color: #f5d0c0;
+}
+.metric-blue { background: rgba(249, 115, 22, .16); }
+.metric-green { background: rgba(22, 163, 74, .16); }
+.metric-orange { background: rgba(236, 72, 153, .16); }
+.metric-orange small { color: #f9a8d4; }
+.chart-panel,
+.activity-panel {
+    border: 1px solid rgba(253, 132, 89, .16);
+    background: rgba(35, 19, 33, .85);
+}
+.panel-heading { color: #fde7dc; }
+.panel-heading span:last-child,
+.activity-row small { color: #c4a1b3; }
+.activity-row { color: #fbe4da; }
+.chart-grid { background: repeating-linear-gradient(to bottom, rgba(253, 132, 89, .12) 0 1px, transparent 1px 23px); }
+.chart-stroke { stroke: var(--accent-400); }
+.chart-line circle { fill: #ffe4d6; stroke: var(--brand-400); }
+.chart-area stop:first-child { stop-color: var(--accent-500); }
+.chart-area stop:last-child { stop-color: var(--brand-500); }
+.laptop-base {
+    background: linear-gradient(180deg, #f5e6dc 0%, #d8bfb2 45%, #b89a8c 65%, #f3e3d8 100%);
+    box-shadow: 0 8px 13px rgba(124, 45, 18, .18);
+}
+.laptop-base span { background: #c4a597; }
+.ai-chip {
+    border-color: var(--brand-400);
+    background: linear-gradient(145deg, #fff6f1, #ffd0bb);
+    color: var(--brand-600);
+    box-shadow: 0 0 0 6px rgba(249, 115, 22, .1), 0 0 28px rgba(236, 72, 153, .3);
+}
+.ai-chip i { border-color: rgba(249, 115, 22, .6); }
+.floating-feature {
+    border: 1px solid var(--site-border);
+    background: var(--site-surface);
+    color: var(--site-text);
+    box-shadow: var(--site-shadow-card);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+body.dark .floating-feature { background: rgba(35, 19, 33, .88); }
+.floating-icon,
+.feature-crm .floating-icon { background: var(--brand-50); color: var(--brand-600); }
+.feature-chat .floating-icon { background: #fdf2f8; color: var(--accent-600); }
+.feature-score .floating-icon { background: #ecfdf3; color: #16a34a; }
+body.dark .floating-icon { background: rgba(255, 255, 255, .06); }
+.visual-orbit { border-color: rgba(249, 115, 22, .2); }
+.orbit-b { border-color: rgba(236, 72, 153, .15); }
+
+/* Workflow cards */
+.card-blue { --accent: #f97316; }
+.card-purple { --accent: #ec4899; }
+.card-green { --accent: #16a34a; }
+.card-orange { --accent: #d97706; }
+.workflow-card {
+    border: 1px solid var(--site-border);
+    background:
+        radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 43%),
+        var(--site-surface);
+    box-shadow: var(--site-shadow-card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+.workflow-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    box-shadow: var(--site-shadow-lift);
+}
+body.dark.home-page .workflow-card {
+    border-color: var(--site-border);
+    background:
+        radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 43%),
+        var(--site-surface);
+    box-shadow: var(--site-shadow-card);
+}
+.workflow-icon,
+.card-purple .workflow-icon,
+.card-green .workflow-icon,
+.card-orange .workflow-icon {
+    border-color: var(--site-surface-solid);
+    background: color-mix(in srgb, var(--accent) 12%, var(--site-surface-solid));
+    box-shadow: 0 7px 20px rgba(124, 45, 18, .12);
+}
+.workflow-card:hover .workflow-icon { box-shadow: 0 10px 25px color-mix(in srgb, var(--accent) 25%, transparent); }
+.card-number { color: color-mix(in srgb, var(--site-text) 12%, transparent); }
+
+/* ---------- Footers ---------- */
+.home-page .home-footer,
+.services-footer,
+.contact-page .site-footer,
+footer {
+    background: var(--site-plum);
+    color: #d6d3d1;
+    border-top: 1px solid rgba(255, 255, 255, .06);
+}
+.home-footer span,
+.services-footer span { color: #a8a29e; }
+
+/* ---------- Services page ---------- */
+.services-page { background: var(--site-bg); }
+.services-main,
+body.dark.services-page .services-main { background: transparent; }
+.services-main::before {
+    background:
+        radial-gradient(ellipse 48% 100% at 0% 0%, rgba(255, 208, 187, .45) 0%, rgba(255, 234, 223, .25) 48%, transparent 72%),
+        radial-gradient(ellipse 48% 105% at 100% 0%, rgba(251, 207, 232, .38) 0%, rgba(252, 231, 243, .22) 48%, transparent 72%);
+}
+.services-main::after {
+    background:
+        radial-gradient(ellipse 58% 100% at 0% 110%, rgba(253, 132, 89, .32) 0%, rgba(253, 164, 130, .26) 45%, transparent 46%),
+        radial-gradient(ellipse 68% 105% at 0% 118%, rgba(255, 208, 187, .45) 0%, rgba(255, 224, 208, .32) 48%, transparent 49%),
+        radial-gradient(ellipse 58% 100% at 100% 110%, rgba(244, 114, 182, .28) 0%, rgba(249, 168, 212, .24) 45%, transparent 46%),
+        radial-gradient(ellipse 68% 105% at 100% 118%, rgba(251, 207, 232, .42) 0%, rgba(252, 231, 243, .30) 48%, transparent 49%);
+}
+body.dark.services-page .services-main::before,
+body.dark.services-page .services-main::after { opacity: .3; }
+.services-intro h1,
+.service-title-row h2,
+body.dark.services-page .services-intro h1,
+body.dark.services-page .service-title-row h2 { color: var(--site-text); }
+.services-intro p,
+.service-copy p,
+.services-note,
+body.dark.services-page .services-intro p,
+body.dark.services-page .service-copy p,
+body.dark.services-page .services-note { color: var(--site-text-2); }
+.intro-rule { background: var(--site-grad); }
+
+.service-card--blue { --accent: #f97316; --soft: #fff1e8; }
+.service-card--purple { --accent: #ec4899; --soft: #fdf0f7; }
+.service-card--green { --accent: #16a34a; --soft: #ecfdf3; }
+.service-card--orange { --accent: #d97706; --soft: #fef6e7; }
+.service-card,
+body.dark.services-page .service-card {
+    border: 1px solid var(--site-border);
+    background:
+        radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 38%),
+        var(--site-surface);
+    box-shadow: var(--site-shadow-card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+.service-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    box-shadow: var(--site-shadow-lift);
+}
+body.dark .service-icon { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.service-arrow,
+body.dark.services-page .service-arrow {
+    background: var(--site-surface-solid);
+    box-shadow: 0 5px 15px rgba(124, 45, 18, .14);
+}
+.tag-live { background: rgba(22, 163, 74, .12); color: #15803d; }
+.tag-planned { background: rgba(217, 119, 6, .13); color: #b45309; }
+body.dark .tag-live { color: #4ade80; }
+body.dark .tag-planned { color: #fbbf24; }
+
+/* ---------- Contact page ---------- */
+.contact-page { background: var(--site-bg); }
+.contact-page .contact-hero,
+body.dark.contact-page .contact-hero {
+    background:
+        radial-gradient(ellipse at 12% 20%, rgba(255, 208, 187, .45), transparent 38%),
+        radial-gradient(ellipse at 90% 80%, rgba(251, 207, 232, .35), transparent 35%),
+        transparent;
+}
+body.dark.contact-page .contact-hero {
+    background:
+        radial-gradient(ellipse at 12% 20%, rgba(249, 115, 22, .14), transparent 38%),
+        radial-gradient(ellipse at 90% 80%, rgba(236, 72, 153, .12), transparent 35%),
+        transparent;
+}
+.contact-page .contact-hero::before,
+.contact-page .contact-hero::after { border-color: rgba(249, 115, 22, .10); }
+.contact-page .orb-one { background: rgba(253, 132, 89, .12); }
+.contact-page .orb-two { background: rgba(236, 72, 153, .08); }
+.contact-page .section-tag,
+.contact-page .form-eyebrow { color: var(--brand-600); }
+body.dark.contact-page .section-tag,
+body.dark.contact-page .form-eyebrow { color: #fdba74; }
+.contact-page .tag-dot { background: var(--brand-500); box-shadow: 0 0 0 5px rgba(249, 115, 22, .12); }
+.contact-page .note-line { background: var(--site-grad); }
+
+.contact-page .contact-info h1,
+.contact-page .benefit-item h3,
+.contact-page .form-heading h2,
+body.dark.contact-page .contact-info h1,
+body.dark.contact-page .benefit-item h3,
+body.dark.contact-page .form-heading h2 { color: var(--site-text); }
+.contact-page .contact-description,
+.contact-page .benefit-item p,
+.contact-page .contact-note p,
+body.dark.contact-page .contact-description,
+body.dark.contact-page .benefit-item p,
+body.dark.contact-page .contact-note p { color: var(--site-text-2); }
+.contact-page .form-heading p,
+.contact-page .checkbox-row label,
+.contact-page .form-footer span,
+body.dark.contact-page .form-heading p,
+body.dark.contact-page .checkbox-row label,
+body.dark.contact-page .form-footer span { color: var(--site-text-3); }
+.contact-page .form-group label,
+body.dark.contact-page .form-group label { color: var(--site-text); }
+.contact-page .form-group label span { color: #e11d48; }
+
+.contact-page .benefit-icon,
+body.dark.contact-page .benefit-icon {
+    color: var(--brand-600);
+    background: var(--site-surface);
+    border: 1px solid var(--site-border);
+    box-shadow: var(--site-shadow-card);
+}
+body.dark.contact-page .benefit-icon { color: #fdba74; }
+.contact-page .form-heading-icon,
+body.dark.contact-page .form-heading-icon { background: var(--brand-50); color: var(--brand-600); }
+body.dark.contact-page .form-heading-icon { background: rgba(249, 115, 22, .14); color: #fdba74; }
+
+.contact-page .quote-card,
+body.dark.contact-page .quote-card {
+    background: var(--site-surface);
+    border: 1px solid var(--site-border);
+    box-shadow: 0 30px 70px -30px rgba(124, 45, 18, .35), var(--site-shadow-card);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+}
+body.dark.contact-page .quote-card { box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .7); }
+.contact-page .form-heading,
+body.dark.contact-page .form-heading { border-color: var(--site-border); }
+
+.contact-page .form-group input,
+.contact-page .form-group select,
+.contact-page .form-group textarea,
+body.dark.contact-page .form-group input,
+body.dark.contact-page .form-group select,
+body.dark.contact-page .form-group textarea {
+    border: 1px solid var(--site-border-strong);
+    background: var(--site-surface-solid);
+    color: var(--site-text);
+}
+body.dark.contact-page .form-group input,
+body.dark.contact-page .form-group select,
+body.dark.contact-page .form-group textarea { background: rgba(255, 255, 255, .04); }
+.contact-page .form-group input::placeholder,
+.contact-page .form-group textarea::placeholder,
+body.dark.contact-page .form-group input::placeholder,
+body.dark.contact-page .form-group textarea::placeholder { color: var(--site-text-3); }
+.contact-page .form-group input:focus,
+.contact-page .form-group select:focus,
+.contact-page .form-group textarea:focus,
+body.dark.contact-page .form-group input:focus,
+body.dark.contact-page .form-group select:focus,
+body.dark.contact-page .form-group textarea:focus {
+    border-color: var(--brand-400);
+    background: var(--site-surface-solid);
+    box-shadow: var(--site-ring);
+    outline: none;
+}
+body.dark.contact-page .form-group input:focus,
+body.dark.contact-page .form-group select:focus,
+body.dark.contact-page .form-group textarea:focus { background: rgba(255, 255, 255, .06); }
+.contact-page .checkbox-row input { accent-color: var(--brand-500); }
+
+.contact-page .submit-btn {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    background: var(--site-grad);
+    box-shadow: 0 10px 24px -10px rgba(236, 72, 153, .55);
+}
+.contact-page .submit-btn:hover {
+    background: var(--site-grad);
+    box-shadow: 0 14px 30px -10px rgba(236, 72, 153, .65);
+}
+
+/* ---------- About page (older layout in style.css) ---------- */
+.container .form-box,
+.card {
+    background: var(--site-surface);
+    color: var(--site-text);
+    border: 1px solid var(--site-border);
+    border-radius: 18px;
+    box-shadow: var(--site-shadow-card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+body.dark .card,
+body.dark .form-box { background: var(--site-surface); color: var(--site-text); box-shadow: var(--site-shadow-card); }
+.card h3 { color: var(--brand-600); }
+.card p,
+body.dark .card p { color: var(--site-text-2); }
+.form-box h2,
+.form-box h3 { color: var(--site-text); }
+.form-box p { color: var(--site-text-2); }
+
+/* ---------- Chat widget ---------- */
+.chat-toggle {
+    background: var(--site-grad);
+    box-shadow: 0 12px 28px -8px rgba(236, 72, 153, .55);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.chat-toggle:hover { transform: translateY(-2px); box-shadow: 0 16px 34px -8px rgba(236, 72, 153, .65); }
+.chat-window,
+body.dark .chat-window {
+    background: var(--site-surface-solid);
+    border-color: var(--site-border);
+    box-shadow: 0 24px 60px -20px rgba(67, 20, 7, .4);
+}
+.chat-header { background: var(--site-grad); }
+.chat-header span { color: rgba(255, 255, 255, .85); }
+.chat-messages,
+.chat-status,
+body.dark .chat-messages,
+body.dark .chat-status { background: var(--site-bg); }
+.chat-status { color: var(--site-text-3); }
+.assistant-message,
+body.dark .assistant-message {
+    background: var(--site-surface-solid);
+    color: var(--site-text);
+    border-color: var(--site-border);
+}
+.user-message { background: var(--brand-100); color: #7c2d12; }
+body.dark .user-message { background: rgba(249, 115, 22, .2); color: #fed7aa; }
+.chat-input-area,
+body.dark .chat-input-area { border-color: var(--site-border); background: var(--site-surface-solid); }
+.chat-input-area input,
+body.dark .chat-input-area input {
+    background: var(--site-bg);
+    color: var(--site-text);
+    border-color: var(--site-border-strong);
+}
+.chat-input-area input:focus { border-color: var(--brand-400); box-shadow: var(--site-ring); outline: none; }
+#chat-send { background: var(--site-grad); color: #fff; }
+
+/* ---------- Focus and motion ---------- */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .site-header .nav-links a.btn-nav:hover::before,
+    .hero-actions .btn-primary:hover::before,
+    .contact-page .submit-btn:hover::before { animation: none; }
+}
+
+/* Short pages (About): keep the footer at the bottom of the window */
+body:has(> .container > .form-box) {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+body:has(> .container > .form-box) > .container { flex: 1 0 auto; width: 100%; }
