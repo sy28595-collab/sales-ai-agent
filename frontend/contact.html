@@ -3,21 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#071a3b">
     <title>Contact - SalesAI Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/navbar.css">
     <link rel="stylesheet" href="css/chat-widget.css">
 </head>
 <body>
-    <header>
-        <nav class="navbar">
-            <div class="logo">SalesAI Agent</div>
+        <header class="site-header">
+        <nav class="navbar" aria-label="Main navigation">
+            <a class="logo" href="index.html">
+                <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span>SalesAI Agent</span>
+            </a>
             <ul class="nav-links">
                 <li><a href="index.html">Home</a></li>
                 <li><a href="about.html">About Us</a></li>
                 <li><a href="services.html">Services</a></li>
-                <li><a href="contact.html" class="active">Contact</a></li>
-                <li><a href="contact.html" class="btn-nav">Get a Quote</a></li>
-                <li><button id="theme-toggle" type="button">🌙 Dark</button></li>
+                <li><a href="contact.html" class="active" aria-current="page">Contact</a></li>
+                <li><a href="contact.html" class="btn-nav">Get a Quote <span aria-hidden="true">↗</span></a></li>
+                <li><button id="theme-toggle" type="button" aria-label="Toggle dark mode">🌙</button></li>
             </ul>
         </nav>
     </header>
