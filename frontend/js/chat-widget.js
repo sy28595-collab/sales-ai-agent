@@ -10,7 +10,7 @@
     const send = document.getElementById('chat-send');
     if (!toggle || !panel || !form || !input || !messages || !status || !send) return;
 
-    const apiBase = (window.APP_CONFIG?.API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(/\\/+$/, '');
+    const apiBase = (window.APP_CONFIG?.API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/+$/, '');
     const sessionStorageKey = 'salesai_chat_session_id';
     let sessionId = sessionStorage.getItem(sessionStorageKey);
     if (!sessionId) {
