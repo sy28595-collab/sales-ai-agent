@@ -2,7 +2,7 @@
 
 ## Project overview
 
-This prototype captures website enquiries, scores leads using five documented fields, stores CRM records in SQLite, and generates in-app notifications for newly Hot leads. AI-generated chat responses, a CRM dashboard UI, and email/WhatsApp follow-up are not implemented.
+Sales AI Agent is an AI-assisted lead generation and qualification prototype. It accepts website enquiries, validates and scores leads, stores CRM records in SQLite, and creates in-app notifications for newly Hot leads. It also provides a Gemini-powered sales chat endpoint that maintains conversation history, plus a separate endpoint for extracting lead details from a conversation and saving the resulting lead to the CRM.\n\n**Workflow boundary:** sending a message to the chat endpoint generates and stores a reply; it does not automatically create a CRM lead. To convert a conversation into a CRM lead, the client must separately submit the transcript to the lead-extraction endpoint.
 
 ## Technology stack
 
@@ -10,12 +10,12 @@ This prototype captures website enquiries, scores leads using five documented fi
 |---|---|
 | Frontend | HTML, CSS, JavaScript |
 | Backend | Python, FastAPI |
-| AI integration | Not implemented |
+| Generative AI | Google Gemini API |
 | Database | SQLite |
 | API testing | pytest |
 | Deployment | Vercel (frontend), Render (backend) |
 
-## Development setup
+## AI chatbot and lead extraction\n\n### Chat endpoint\n\nThe active chat route is `POST /api/v1/chat/message`. It uses the Google Gemini API to generate replies, loads up to 12 previous messages for the supplied session, and saves the customer message and assistant reply after successful generation. It requires `GEMINI_API_KEY`. The model defaults to `gemini-3.8-flash`; set `GEMINI_MODEL` to override it.\n\nThe active chat service uses a general sales-assistant system instruction: understand customer requirements, explain services simply, ask about budget and timeline when relevant, and avoid inventing prices, features, or promises. The instruction does not contain a verified company-specific service catalogue or pricing. Add approved business information to the prompt or a retrieval workflow before relying on the bot for precise company-specific answers.\n\n### Lead extraction endpoint\n\n`POST /api/v1/leads/extract` is a separate workflow. It accepts a conversation transcript and a consent flag, extracts lead fields with the Gemini-powered extraction service, validates contact details, identifies missing information, creates a CRM lead with source `chat`, calculates and applies the lead score, and returns the saved lead plus extraction and duplicate-check details. It is not automatically invoked by `POST /api/v1/chat/message`.\n\n## Development setup
 
 Requires Python 3.10 or later.
 
@@ -82,7 +82,7 @@ protection. The shared key is not user identity or role-based authorization.
 Protect public submission with deployment-level abuse controls before
 production, and never embed the admin key in the static frontend.
 
-The database service layer also provides customer matching, conversation storage, assignments, notes, manual score overrides, and reporting helpers. These are Python services, not HTTP endpoints. Purchase intent and requirement clarity are currently presence-based scoring factors; there is no AI/NLP analysis.
+The database service layer also provides customer matching, conversation storage, assignments, notes, manual score overrides, and reporting helpers. These are Python services, not necessarily individually exposed HTTP endpoints. The five lead-scoring factors are currently presence-based (except contact format validation); the scoring calculation is not an AI/NLP assessment.
 
 ## Tests
 
