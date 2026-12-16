@@ -215,7 +215,7 @@ def test_chat_saves_lead_only_when_ended_and_email_is_optional(monkeypatch):
         assert data["lead_saved"] is True
         assert data["lead"]["customer"]["name"] == "Rahul Sharma"
         assert data["lead"]["customer"]["email"] is None
-        assert data["lead"]["customer"]["phone"] == "+91 98765 43210"
+        assert data["lead"]["customer"]["phone"] == "+919876543210"
         assert data["lead"]["source"] == "chat"
         assert data["lead"]["consent"] is False
         assert len(extraction_calls) == 1
