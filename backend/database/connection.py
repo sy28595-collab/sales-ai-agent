@@ -5,6 +5,7 @@ from collections.abc import Generator
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, event, inspect, make_url, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -63,8 +64,15 @@ def init_db() -> None:
     if "conversations" in inspector.get_table_names():
         columns = {column["name"] for column in inspector.get_columns("conversations")}
         if "lead_data" not in columns:
-            with engine.begin() as connection:
-                connection.execute(text("ALTER TABLE conversations ADD COLUMN lead_data TEXT"))
+            try:
+                with engine.begin() as connection:
+                    connection.execute(text("ALTER TABLE conversations ADD COLUMN lead_data TEXT"))
+            except SQLAlchemyError:
+                # Concurrent startup may have added the column after inspection.
+                refreshed = inspect(engine)
+                refreshed_columns = {column["name"] for column in refreshed.get_columns("conversations")}
+                if "lead_data" not in refreshed_columns:
+                    raise
 
 
 def get_db() -> Generator[Session, None, None]:
