@@ -18,7 +18,7 @@ from backend.services.lead_extraction import (
 )
 from backend.services.lead_management import (
     add_message, create_lead, get_conversation, get_conversation_history,
-    lead_to_dict, link_conversation_to_lead, get_lead_details,
+    lead_to_dict, link_conversation_to_lead, get_lead_details, _write_lock,
 )
 from backend.services.lead_scoring import apply_score, calculate_score
 from backend.services.missing_information import detect_missing_information
@@ -76,7 +76,16 @@ def _merge_extracted(existing_json: str | None, extracted: dict) -> dict:
 
 
 def _save_lead_from_conversation(db: Session, conversation, status: str) -> dict:
-    """Finalize a conversation idempotently, using the latest persisted extraction."""
+    """Serialize finalization and re-read state before creating a CRM lead."""
+    with _write_lock:
+        current = get_conversation(db, conversation.session_id)
+        if current is None:
+            raise LookupError(f"Conversation {conversation.session_id} not found")
+        return _save_lead_from_conversation_locked(db, current, status)
+
+
+def _save_lead_from_conversation_locked(db: Session, conversation, status: str) -> dict:
+    """Finalize using the latest persisted extraction. Caller holds _write_lock."""
     if conversation.lead_id:
         existing = get_lead_details(db, conversation.lead_id)
         conversation.status = status
