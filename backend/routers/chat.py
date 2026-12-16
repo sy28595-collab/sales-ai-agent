@@ -78,6 +78,7 @@ def _merge_extracted(existing_json: str | None, extracted: dict) -> dict:
 def _save_lead_from_conversation(db: Session, conversation, status: str) -> dict:
     """Serialize finalization and re-read state before creating a CRM lead."""
     with _write_lock:
+        db.expire_all()
         current = get_conversation(db, conversation.session_id)
         if current is None:
             raise LookupError(f"Conversation {conversation.session_id} not found")
