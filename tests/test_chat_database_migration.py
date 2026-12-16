@@ -27,6 +27,6 @@ def test_init_db_adds_lead_data_to_existing_sqlite_conversations(monkeypatch):
     columns_after_second_start = {
         column["name"] for column in inspect(legacy_engine).get_columns("conversations")
     }
-    assert columns_after_second_start.count("lead_data") == 0 if isinstance(columns_after_second_start, list) else "lead_data" in columns_after_second_start
+    assert "lead_data" in columns_after_second_start
 
     legacy_engine.dispose()
