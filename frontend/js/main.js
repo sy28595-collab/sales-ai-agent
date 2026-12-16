@@ -23,6 +23,7 @@ if (toggleBtn) {
 }
 
 const leadForm = document.getElementById('leadForm');
+let formMessageTimeout;
 
 if (leadForm) {
     leadForm.addEventListener('submit', async (event) => {
@@ -37,6 +38,8 @@ if (leadForm) {
         payload.source = 'website_form';
 
         if (messageElement) {
+            window.clearTimeout(formMessageTimeout);
+            messageElement.classList.remove('is-fading-out');
             messageElement.textContent = 'Sending your enquiry...';
             messageElement.style.color = 'orange';
         }
@@ -52,15 +55,29 @@ if (leadForm) {
             const result = await response.json().catch(() => ({}));
             if (!response.ok || !result.success) {
                 const detail = result.message || result.detail;
+                const validationMessage = Array.isArray(detail)
+                    ? detail.map((item) => item.msg).filter(Boolean).join(' ')
+                    : '';
                 const errorMessage = typeof detail === 'string'
                     ? detail
-                    : 'Please check your details and try again.';
+                    : (validationMessage || 'Please check your details and try again.');
                 throw new Error(errorMessage);
             }
 
+            const isDuplicate = typeof result.message === 'string' && result.message.toLowerCase().includes('already have an enquiry');
             if (messageElement) {
-                messageElement.textContent = 'Thank you! Your enquiry has been submitted successfully.';
-                messageElement.style.color = 'green';
+                messageElement.textContent = isDuplicate
+                    ? 'We already have an enquiry with these contact details. Our team will review it and get in touch with you.'
+                    : 'Thank you! Your enquiry has been submitted successfully.';
+                messageElement.style.color = isDuplicate ? '#b45309' : 'green';
+                messageElement.classList.remove('is-fading-out');
+                formMessageTimeout = window.setTimeout(() => {
+                    messageElement.classList.add('is-fading-out');
+                    window.setTimeout(() => {
+                        messageElement.textContent = '';
+                        messageElement.classList.remove('is-fading-out');
+                    }, 400);
+                }, 7000);
             }
             leadForm.reset();
         } catch (error) {

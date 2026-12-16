@@ -916,3 +916,14 @@ body.dark.contact-page .form-footer span {
         min-height: 42px;
     }
 }
+
+
+/* Auto-dismiss the successful enquiry confirmation after 7 seconds. */
+.contact-page #form-msg {
+    opacity: 1;
+    transition: opacity 0.4s ease;
+}
+
+.contact-page #form-msg.is-fading-out {
+    opacity: 0;
+}
