@@ -201,7 +201,8 @@ def test_chat_saves_lead_only_when_ended_and_email_is_optional(monkeypatch):
             assert response.status_code == 200
             assert response.json()["data"]["lead_saved"] is False
 
-        assert extraction_calls == []
+        assert len(extraction_calls) == 2
+        assert all("user:" in transcript for transcript in extraction_calls)
         with connection.SessionLocal() as db:
             assert db.query(Lead).filter(Lead.source == "chat").count() == 0
 
