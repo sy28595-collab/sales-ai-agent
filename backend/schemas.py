@@ -78,6 +78,8 @@ class CustomerRead(CustomerCreate):
 
 class LeadSubmissionRead(BaseModel):
     id: int
+    is_duplicate: bool = False
+    duplicate_of_id: int | None = None
 
 
 class ScoreFactorRead(BaseModel):
