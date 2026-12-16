@@ -111,13 +111,14 @@ body.dark .nav-toggle span{background:#f5f5f4}
 }
 
 
-/* Desktop: preserve the original three-zone navbar layout. */
+/* Desktop: logo stays left; navigation sits immediately left of theme toggle. */
 @media (min-width: 851px) {
     .site-header .navbar {
         display: grid;
-        grid-template-columns: minmax(220px, 1fr) auto minmax(45px, 1fr);
+        grid-template-columns: minmax(220px, 1fr) auto auto;
         align-items: center;
         justify-content: initial;
+        column-gap: 25px;
     }
 
     .site-header .logo {
@@ -127,7 +128,8 @@ body.dark .nav-toggle span{background:#f5f5f4}
 
     .site-header .nav-links {
         grid-column: 2;
-        justify-self: center;
+        justify-self: end;
+        margin-left: auto;
     }
 
     .site-header .nav-toggle {
