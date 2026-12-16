@@ -835,7 +835,7 @@
                 el("div", { class: "donut-center" }, donut, el("div", { class: "donut-label" }, el("strong", { text: lead.score ?? "—" }), el("span", { text: "of 100" }))),
                 el("div", { class: "score-hero-text" },
                     el("strong", { text: lead.category ? `${lead.category} lead` : "Not scored yet" }),
-                    el("span", { class: "muted small", text: lead.scoring_version ? `Rules version ${lead.scoring_version}` : "Scored by backend rules" }),
+                    el("span", { class: "muted small", text: lead.scoring_version ? `Rules version ${lead.scoring_version}` : "Hybrid AI + rules scoring" }),
                     lead.override_reason ? el("span", { class: "small", text: `Override reason: ${lead.override_reason}` }) : null)),
             factors.length ? el("div", { class: "factors", style: { marginTop: "14px" } },
                 factors.map((f) => el("div", { class: "factor" },
