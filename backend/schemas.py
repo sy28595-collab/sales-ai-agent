@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from backend.services.validation import validate_email, validate_indian_phone, validate_phone
+
 
 T = TypeVar("T")
 
@@ -22,10 +24,29 @@ class CustomerCreate(BaseModel):
     company: str | None = Field(default=None, max_length=200)
     business_type: str | None = Field(default=None, max_length=100)
 
+    @field_validator("email", "phone", mode="before")
+    @classmethod
+    def blank_contact_to_none(cls, value: Any) -> Any:
+        return value.strip() or None if isinstance(value, str) else value
+
+    @field_validator("email")
+    @classmethod
+    def valid_email_if_provided(cls, value: str | None) -> str | None:
+        if value is not None and not validate_email(value):
+            raise ValueError("Enter a valid email address.")
+        return value
+
+    @field_validator("phone")
+    @classmethod
+    def valid_phone_if_provided(cls, value: str | None) -> str | None:
+        if value is not None and not validate_phone(value):
+            raise ValueError("Enter a valid phone number.")
+        return value
+
 
 class LeadCreate(BaseModel):
     customer: CustomerCreate
-    source: Literal["website_form", "chat", "manual"] = "website_form"
+    source: Literal["website_form", "chat", "manual"] = "manual"
     consent: bool
     service_requirement: str | None = None
     budget: str | None = Field(default=None, max_length=100)
@@ -53,6 +74,22 @@ class LeadCreate(BaseModel):
             data["service_requirement"] = service
         return data
 
+    @model_validator(mode="after")
+    def validate_website_form_contact(self) -> "LeadCreate":
+        if self.source == "website_form":
+            email = self.customer.email
+            phone = self.customer.phone
+            if not email and not phone:
+                raise ValueError(
+                    "Provide at least one valid contact: email address or Indian mobile number."
+                )
+            if phone and not validate_indian_phone(phone):
+                raise ValueError(
+                    "Enter a valid Indian mobile number with 10 digits (or +91 followed by 10 digits)."
+                )
+        return self
+
+
 class LeadUpdate(BaseModel):
     consent: bool | None = None
     service_requirement: str | None = None
@@ -70,6 +107,7 @@ class LeadUpdate(BaseModel):
         "converted",
         "closed"
     ] | None = None
+
 
 class CustomerRead(CustomerCreate):
     model_config = ConfigDict(from_attributes=True)

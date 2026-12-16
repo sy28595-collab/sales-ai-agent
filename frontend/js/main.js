@@ -76,6 +76,33 @@ if (leadForm) {
         payload.consent = formData.has('consent');
         payload.source = 'website_form';
 
+        const emailInput = leadForm.querySelector('[name="email"]');
+        const phoneInput = leadForm.querySelector('[name="phone"]');
+        const email = (emailInput?.value || '').trim();
+        const phone = (phoneInput?.value || '').trim();
+        const validEmail = /^[A-Za-z0-9.!#$%&'*+/=?^`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/.test(email);
+        const phoneDigits = phone.replace(/\D/g, '');
+        const normalizedIndianDigits = phoneDigits.length === 12 && phoneDigits.startsWith('91')
+            ? phoneDigits.slice(2)
+            : phoneDigits.length === 11 && phoneDigits.startsWith('0')
+                ? phoneDigits.slice(1)
+                : phoneDigits;
+        const validPhone = /^[6-9]\d{9}$/.test(normalizedIndianDigits)
+            && /^[+]?[-\d\s().]+$/.test(phone);
+
+        if ((!email && !phone) || (email && !validEmail) || (phone && !validPhone)) {
+            if (messageElement) {
+                messageElement.textContent = !email && !phone
+                    ? 'Please provide either a valid email address or a valid 10-digit Indian mobile number.'
+                    : email && !validEmail
+                        ? 'Please enter a valid email address, or clear it and provide a valid phone number.'
+                        : 'Please enter a valid 10-digit Indian mobile number (optionally with +91).';
+                messageElement.style.color = 'red';
+            }
+            (email && !validEmail ? emailInput : phoneInput)?.focus();
+            return;
+        }
+
         if (messageElement) {
             window.clearTimeout(formMessageTimeout);
             messageElement.classList.remove('is-fading-out');

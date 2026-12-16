@@ -132,7 +132,7 @@ def test_flat_website_payload_and_common_response_contract(monkeypatch) -> None:
             json={
                 "name": "Website Contact",
                 "email": "website@example.com",
-                "phone": "+1 415 555 0132",
+                "phone": "+91 9876543210",
                 "company": "Northwind",
                 "service": "CRM integration",
                 "message": "Please contact me",
@@ -589,12 +589,11 @@ def test_score_threshold_qualifies_on_update(monkeypatch) -> None:
         response = client.post(
             "/api/v1/leads",
             json={
-                "customer": {"name": "Taylor Kim"},
+                "customer": {"name": "Taylor Kim", "phone": "9876543210"},
                 "source": "website_form",
                 "consent": True,
                 "service_requirement": "CRM integration",
                 "budget": "$8k",
-                "timeline": "This quarter",
             },
         )
         lead = created_lead(client, response)
@@ -614,7 +613,8 @@ def test_score_threshold_qualifies_on_update(monkeypatch) -> None:
 
 def test_score_categories_and_contact_validation(monkeypatch) -> None:
     with make_client(monkeypatch) as client:
-        response = client.post(
+        # Website form must provide at least one valid contact.
+        missing_contact = client.post(
             "/api/v1/leads",
             json={
                 "customer": {"name": "Morgan"},
@@ -622,13 +622,10 @@ def test_score_categories_and_contact_validation(monkeypatch) -> None:
                 "consent": True,
             },
         )
-        lead = created_lead(client, response)
-        assert lead["score"] == 0
-        assert lead["category"] == "Disqualified"
-        assert lead["status"] == "disqualified"
-        assert response_data(client.get("/api/v1/notifications")) == []
+        assert missing_contact.status_code == 422
 
-        response = client.post(
+        # Malformed email is rejected even if the lead otherwise has strong signals.
+        invalid_email = client.post(
             "/api/v1/leads",
             json={
                 "customer": {"name": "Casey", "email": "not-an-email"},
@@ -640,10 +637,28 @@ def test_score_categories_and_contact_validation(monkeypatch) -> None:
                 "purchase_intent": "Ready",
             },
         )
+        assert invalid_email.status_code == 422
+
+        # Internal/manual leads can exist without contact details and score accordingly.
+        response = client.post(
+            "/api/v1/leads",
+            json={
+                "customer": {"name": "Casey"},
+                "source": "manual",
+                "consent": True,
+                "service_requirement": "CRM setup",
+                "budget": "$5k",
+                "timeline": "This quarter",
+                "purchase_intent": "Ready",
+            },
+        )
         lead = created_lead(client, response)
         assert lead["score"] == 80
         assert lead["category"] == "Hot"
-        contact = next(factor for factor in lead["score_factors"] if factor["factor"] == "valid_contact")
+        contact = next(
+            factor for factor in lead["score_factors"]
+            if factor["factor"] == "valid_contact"
+        )
         assert contact["points"] == 0
         assert contact["reason"] == "No valid email or phone provided"
         assert len(response_data(client.get("/api/v1/notifications"))) == 1
@@ -654,7 +669,7 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
         response = client.post(
             "/api/v1/leads",
             json={
-                "customer": {"name": "Riley", "phone": "+1 (415) 555-0132"},
+                "customer": {"name": "Riley", "phone": "+91 98765-43210"},
                 "source": "website_form",
                 "consent": True,
                 "service_requirement": "Consulting",
@@ -670,7 +685,7 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
             "/api/v1/leads",
             json={
                 "customer": {"name": "Sam"},
-                "source": "website_form",
+                "source": "manual",
                 "consent": True,
                 "service_requirement": "Consulting",
                 "budget": "$3k",
@@ -683,7 +698,7 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
         warm_response = client.post(
             "/api/v1/leads",
             json={
-                "customer": {"name": "Jamie", "phone": "4155550132"},
+                "customer": {"name": "Jamie", "phone": "9876543210"},
                 "source": "website_form",
                 "consent": True,
                 "service_requirement": "Consulting",
