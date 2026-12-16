@@ -1,4 +1,43 @@
 // Shared API configuration and site interactions.
+// Accessible responsive navigation menu.
+const navToggle = document.querySelector('.nav-toggle');
+const primaryNavigation = document.getElementById('primary-navigation');
+
+if (navToggle && primaryNavigation) {
+    const closeNavigation = () => {
+        navToggle.setAttribute('aria-expanded', 'false');
+        navToggle.setAttribute('aria-label', 'Open navigation menu');
+        primaryNavigation.classList.remove('is-open');
+    };
+
+    navToggle.addEventListener('click', () => {
+        const isOpen = navToggle.getAttribute('aria-expanded') === 'true';
+        navToggle.setAttribute('aria-expanded', String(!isOpen));
+        navToggle.setAttribute('aria-label', isOpen ? 'Open navigation menu' : 'Close navigation menu');
+        primaryNavigation.classList.toggle('is-open', !isOpen);
+    });
+
+    primaryNavigation.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', closeNavigation);
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!event.target.closest('.site-header .navbar')) closeNavigation();
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeNavigation();
+            navToggle.focus();
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 850) closeNavigation();
+    });
+}
+
+
 const API_BASE_URL = (
     window.APP_CONFIG?.API_BASE_URL
     || document.querySelector('meta[name="sales-ai-api-base-url"]')?.content
