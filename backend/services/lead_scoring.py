@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from backend.models.constants import DISQUALIFIED_PIPELINE_STAGE
 from backend.models.crm import LeadHistory, LeadScoreFactor, Notification
 from backend.models.lead import Lead
+from backend.services.validation import validate_indian_phone
 
 RULESET_VERSION = "3.0"
 HOT_SCORE = 80
@@ -70,11 +71,8 @@ def _valid_email(value: str | None) -> bool:
 
 
 def _valid_phone(value: str | None) -> bool:
-    if not _present(value):
-        return False
-    phone = value.strip()
-    digits = re.sub(r"\D", "", phone)
-    return bool(_PHONE_PATTERN.fullmatch(phone)) and 7 <= len(digits) <= 15
+    """Indian mobile validation: 10 digits starting 6-9, optional +91/91/0 prefix."""
+    return validate_indian_phone(value)
 
 
 def _fallback_ai_factors(lead: Lead) -> list[FactorResult]:
