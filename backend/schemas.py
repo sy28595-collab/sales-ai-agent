@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from backend.services.validation import validate_email, validate_indian_phone
+from backend.services.validation import validate_email, validate_indian_phone, validate_phone
 
 
 T = TypeVar("T")
@@ -38,9 +38,9 @@ class CustomerCreate(BaseModel):
 
     @field_validator("phone")
     @classmethod
-    def valid_indian_phone_if_provided(cls, value: str | None) -> str | None:
-        if value is not None and not validate_indian_phone(value):
-            raise ValueError("Enter a valid Indian mobile number with 10 digits (or +91 followed by 10 digits).")
+    def valid_phone_if_provided(cls, value: str | None) -> str | None:
+        if value is not None and not validate_phone(value):
+            raise ValueError("Enter a valid phone number.")
         return value
 
 
@@ -75,10 +75,20 @@ class LeadCreate(BaseModel):
         return data
 
     @model_validator(mode="after")
-    def require_one_valid_contact(self) -> "LeadCreate":
-        if not self.customer.email and not self.customer.phone:
-            raise ValueError("Provide at least one valid contact: email address or Indian mobile number.")
+    def validate_website_form_contact(self) -> "LeadCreate":
+        if self.source == "website_form":
+            email = self.customer.email
+            phone = self.customer.phone
+            if not email and not phone:
+                raise ValueError(
+                    "Provide at least one valid contact: email address or Indian mobile number."
+                )
+            if phone and not validate_indian_phone(phone):
+                raise ValueError(
+                    "Enter a valid Indian mobile number with 10 digits (or +91 followed by 10 digits)."
+                )
         return self
+
 
 class LeadUpdate(BaseModel):
     consent: bool | None = None
@@ -97,6 +107,7 @@ class LeadUpdate(BaseModel):
         "converted",
         "closed"
     ] | None = None
+
 
 class CustomerRead(CustomerCreate):
     model_config = ConfigDict(from_attributes=True)
