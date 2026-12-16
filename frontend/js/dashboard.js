@@ -864,7 +864,6 @@
                 detail("Timeline", lead.timeline),
                 detail("Urgency", lead.urgency),
                 detail("Purchase intent", lead.purchase_intent),
-                detail("Decision role", lead.decision_role),
                 detail("Last updated", fmtDate(lead.updated_at)),
                 detail("Message", lead.message, { full: true })),
             missing.length ? el("div", { class: "callout callout-warn", style: { marginTop: "12px" } }, icon("info"),
