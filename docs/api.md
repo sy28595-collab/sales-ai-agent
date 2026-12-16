@@ -14,7 +14,7 @@ Creates and scores a lead. The website form may send a flat body:
 {
   "name": "Avery Smith",
   "email": "avery@example.com",
-  "phone": "+1 415 555 0132",
+  "phone": "+91 98765 43210",
   "company": "Northwind",
   "service": "CRM integration",
   "message": "Please contact me",
