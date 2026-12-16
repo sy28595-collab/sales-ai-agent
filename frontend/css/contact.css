@@ -770,3 +770,149 @@ body.dark.contact-page .form-footer span {
         min-height: 55px;
     }
 }
+
+/* =========================================
+   LAPTOP VIEWPORT OPTIMIZATION
+   Keep the quote form compact and align the
+   qualification fields in a two-column row.
+========================================= */
+@media (min-width: 769px) {
+    .contact-page .contact-hero {
+        min-height: calc(100svh - 76px);
+        padding-top: 14px;
+        padding-bottom: 14px;
+        align-items: center;
+    }
+
+    .contact-page .contact-container {
+        max-width: 1320px;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        gap: clamp(28px, 3vw, 48px);
+        align-items: center;
+    }
+
+    .contact-page .contact-info {
+        align-self: center;
+        transform: translateY(-52px);
+        min-width: 0;
+    }
+
+    .contact-page .contact-info h1 {
+        font-size: clamp(36px, 3.4vw, 48px);
+        line-height: 1.08;
+        letter-spacing: -2px;
+    }
+
+    .contact-page .contact-description {
+        margin: 14px 0 20px;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .contact-page .contact-benefits {
+        gap: 12px;
+    }
+
+    .contact-page .benefit-icon {
+        width: 38px;
+        height: 38px;
+    }
+
+    .contact-page .contact-note {
+        margin-top: 17px;
+    }
+
+    .contact-page .quote-card {
+        padding: 19px 26px 16px;
+        min-width: 0;
+    }
+
+    .contact-page .form-heading {
+        padding-bottom: 11px;
+        margin-bottom: 11px;
+    }
+
+    .contact-page .form-heading h2 {
+        font-size: 25px;
+        margin: 5px 0 3px;
+    }
+
+    .contact-page .form-heading p {
+        font-size: 11px;
+    }
+
+    .contact-page #leadForm {
+        gap: 9px;
+    }
+
+    .contact-page .form-row {
+        gap: 12px;
+    }
+
+    .contact-page .form-group {
+        min-width: 0;
+        gap: 4px;
+    }
+
+    .contact-page .form-group label {
+        font-size: 10px;
+    }
+
+    .contact-page .form-group input,
+    .contact-page .form-group select {
+        height: 37px;
+        padding: 7px 10px;
+        font-size: 11px;
+    }
+
+    .contact-page .form-group textarea {
+        min-height: 48px;
+        padding: 8px 10px;
+        font-size: 11px;
+    }
+
+    .contact-page .qualification-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .contact-page .checkbox-row label,
+    .contact-page .form-footer span {
+        font-size: 9px;
+    }
+
+    .contact-page .submit-btn {
+        min-height: 39px;
+    }
+}
+
+@media (min-width: 769px) and (max-height: 800px) {
+    .contact-page .contact-info {
+        transform: translateY(-34px);
+    }
+
+    .contact-page .contact-benefits {
+        gap: 9px;
+    }
+
+    .contact-page .contact-note {
+        margin-top: 12px;
+    }
+
+    .contact-page .quote-card {
+        padding-top: 15px;
+        padding-bottom: 13px;
+    }
+
+    .contact-page .form-heading {
+        padding-bottom: 8px;
+        margin-bottom: 8px;
+    }
+
+    .contact-page #leadForm {
+        gap: 7px;
+    }
+
+    .contact-page .form-group textarea {
+        min-height: 42px;
+    }
+}
