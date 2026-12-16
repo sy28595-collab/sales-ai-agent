@@ -27,6 +27,7 @@
     }
     let hasConversation = false;
     let idleTimer;
+    let sessionExpired = false;
 
     function addMessage(text, role) {
         const bubble = document.createElement('div');
@@ -48,13 +49,22 @@
     function resetIdleTimer() {
         clearTimeout(idleTimer);
         if (!hasConversation || input.disabled) return;
-        idleTimer = setTimeout(() => {
-            fetch(`${apiBase}/chat/abandon`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ session_id: sessionId }),
-                keepalive: true
-            }).catch(() => {});
+        idleTimer = setTimeout(async () => {
+            try {
+                const response = await fetch(`${apiBase}/chat/abandon`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: sessionId }),
+                    keepalive: true
+                });
+                if (response.ok) {
+                    sessionExpired = true;
+                    hasConversation = false;
+                    status.textContent = 'This chat was closed after 5 minutes of inactivity. Send a message to start a new chat.';
+                }
+            } catch (_) {
+                // Backend inactivity worker remains the fallback.
+            }
         }, 5 * 60 * 1000);
     }
 
@@ -113,6 +123,14 @@
         event.preventDefault();
         const message = input.value.trim();
         if (!message || send.disabled) return;
+        if (sessionExpired) {
+            sessionId = window.crypto?.randomUUID ? window.crypto.randomUUID() : `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            sessionStorage.setItem(sessionStorageKey, sessionId);
+            sessionExpired = false;
+            hasConversation = false;
+            messages.replaceChildren();
+            addMessage('Starting a new conversation.', 'assistant');
+        }
         addMessage(message, 'user');
         input.value = '';
         send.disabled = true;
@@ -124,6 +142,11 @@
                 body: JSON.stringify({ session_id: sessionId, message })
             });
             const payload = await response.json().catch(() => ({}));
+            if (response.status === 409) {
+                sessionExpired = true;
+                status.textContent = 'This chat has ended. Send your message again to start a new chat.';
+                throw new Error('Chat expired. Please send your message again to start a new chat.');
+            }
             if (!response.ok || !payload.success) throw new Error(payload.message || payload.detail || 'The assistant is temporarily unavailable.');
             const data = payload.data || {};
             if (!data.reply) throw new Error('The assistant returned an empty response.');
