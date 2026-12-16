@@ -672,6 +672,16 @@ def test_score_categories_and_contact_validation(monkeypatch) -> None:
         )
         assert invalid_email.status_code == 422
 
+        invalid_manual_phone = client.post(
+            "/api/v1/leads",
+            json={
+                "customer": {"name": "Invalid Manual Phone", "phone": "1234567"},
+                "source": "manual",
+                "consent": True,
+            },
+        )
+        assert invalid_manual_phone.status_code == 422
+
         # Internal/manual leads can exist without contact details and score accordingly.
         response = client.post(
             "/api/v1/leads",
