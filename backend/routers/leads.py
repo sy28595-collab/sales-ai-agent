@@ -40,8 +40,15 @@ def create_lead(
     )
     return APIResponse[LeadSubmissionRead](
         success=True,
-        message="Lead created successfully",
-        data=LeadSubmissionRead(id=lead.id),
+        message=(
+            "We already have an enquiry with these contact details. Our team will review it and get in touch with you."
+            if lead.is_duplicate else "Lead created successfully"
+        ),
+        data=LeadSubmissionRead(
+            id=lead.id,
+            is_duplicate=lead.is_duplicate,
+            duplicate_of_id=lead.duplicate_of_id,
+        ),
     )
 
 
