@@ -87,6 +87,10 @@ class LeadCreate(BaseModel):
                 raise ValueError(
                     "Enter a valid Indian mobile number with 10 digits (or +91 followed by 10 digits)."
                 )
+        if self.source == "manual" and self.customer.phone and not validate_indian_phone(self.customer.phone):
+            raise ValueError(
+                "Manual CRM entries must use a valid Indian mobile number with 10 digits."
+            )
         return self
 
 
