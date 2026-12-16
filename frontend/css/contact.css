@@ -1535,3 +1535,125 @@ body.dark.contact-page .form-footer span {
         min-height: 39px;
     }
 }
+
+
+/* =========================================
+   FLUID DESKTOP RESPONSIVE LAYOUT
+   Scale continuously with viewport width/height
+   instead of relying on a 32-inch-only breakpoint.
+========================================= */
+@media (min-width: 769px) {
+    .contact-page .contact-hero {
+        min-height: calc(100svh - 76px);
+        padding: clamp(16px, 3.2vh, 48px) clamp(20px, 4vw, 84px);
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+    }
+
+    .contact-page .contact-container {
+        width: 100%;
+        max-width: min(1840px, 100%);
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        gap: clamp(26px, 4vw, 84px);
+        align-items: center;
+    }
+
+    .contact-page .contact-info {
+        display: block;
+        align-self: center;
+        min-width: 0;
+        margin-top: clamp(0px, 10vh, 110px);
+        padding: 0;
+        transform: none;
+    }
+
+    .contact-page .section-tag {
+        font-size: clamp(10px, 0.75vw, 14px);
+        letter-spacing: clamp(1.3px, 0.12vw, 2px);
+        margin-bottom: clamp(14px, 1.5vw, 28px);
+    }
+
+    .contact-page .contact-info h1 {
+        max-width: 650px;
+        font-size: clamp(40px, 4.1vw, 78px);
+        line-height: 1.08;
+        letter-spacing: clamp(-3.5px, -0.18vw, -1.5px);
+    }
+
+    .contact-page .contact-description {
+        max-width: 560px;
+        margin: clamp(14px, 1.4vw, 26px) 0 0;
+        font-size: clamp(13px, 1.1vw, 20px);
+        line-height: 1.7;
+    }
+
+    .contact-page .quote-card {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        box-sizing: border-box;
+        padding: clamp(16px, 2.2vw, 44px);
+        border-radius: clamp(16px, 1.4vw, 25px);
+    }
+
+    .contact-page #leadForm {
+        gap: clamp(7px, 0.85vw, 17px);
+    }
+
+    .contact-page .form-row {
+        gap: clamp(10px, 1.25vw, 24px);
+    }
+
+    .contact-page .form-group {
+        min-width: 0;
+        gap: clamp(3px, 0.4vw, 8px);
+    }
+
+    .contact-page .form-group label {
+        font-size: clamp(10px, 0.78vw, 15px);
+        line-height: 1.3;
+    }
+
+    .contact-page .form-group input,
+    .contact-page .form-group select {
+        height: clamp(38px, 2.8vw, 54px);
+        padding: clamp(7px, 0.75vw, 14px) clamp(9px, 0.9vw, 17px);
+        font-size: clamp(11px, 0.85vw, 16px);
+        border-radius: clamp(8px, 0.6vw, 11px);
+    }
+
+    .contact-page .form-group textarea {
+        min-height: clamp(54px, 6.5vh, 105px);
+        height: clamp(54px, 6.5vh, 105px);
+        padding: clamp(8px, 0.8vw, 15px);
+        font-size: clamp(11px, 0.85vw, 16px);
+        border-radius: clamp(8px, 0.6vw, 11px);
+    }
+
+    .contact-page .checkbox-row {
+        gap: clamp(8px, 0.65vw, 12px);
+    }
+
+    .contact-page .checkbox-row input {
+        width: clamp(15px, 0.95vw, 18px);
+        height: clamp(15px, 0.95vw, 18px);
+    }
+
+    .contact-page .checkbox-row label {
+        font-size: clamp(9px, 0.7vw, 13px);
+        line-height: 1.4;
+    }
+
+    .contact-page .submit-btn {
+        min-height: clamp(39px, 2.8vw, 54px);
+        padding: 0 clamp(14px, 1.15vw, 22px);
+        font-size: clamp(12px, 0.85vw, 15px);
+    }
+
+    .contact-page .form-footer span {
+        font-size: clamp(9px, 0.65vw, 12px);
+    }
+}
