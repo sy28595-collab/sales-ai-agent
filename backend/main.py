@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 from collections.abc import AsyncGenerator
@@ -11,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.database import init_db
+from backend.database import SessionLocal, init_db
 from backend.routes.crm import router as crm_router
 from backend.routes.conversation import router as conversation_router
 from backend.routers import chat, leads, notifications
@@ -31,8 +32,30 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info("Starting Sales AI Agent API")
     init_db()
     logger.info("Database initialization complete")
-    yield
-    logger.info("Sales AI Agent API shutdown complete")
+
+    async def abandoned_chat_worker() -> None:
+        while True:
+            await asyncio.sleep(60)
+            try:
+                def sweep() -> int:
+                    with SessionLocal() as db:
+                        return chat.process_idle_conversations(db)
+                processed = await asyncio.to_thread(sweep)
+                if processed:
+                    logger.info("Finalized %s abandoned chat(s)", processed)
+            except Exception:
+                logger.exception("Abandoned chat background sweep failed")
+
+    worker = asyncio.create_task(abandoned_chat_worker())
+    try:
+        yield
+    finally:
+        worker.cancel()
+        try:
+            await worker
+        except asyncio.CancelledError:
+            pass
+        logger.info("Sales AI Agent API shutdown complete")
 
 
 app = FastAPI(
