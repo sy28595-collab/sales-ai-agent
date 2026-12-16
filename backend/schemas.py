@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from backend.services.validation import validate_email, validate_indian_phone
+
 
 T = TypeVar("T")
 
@@ -21,6 +23,25 @@ class CustomerCreate(BaseModel):
     phone: str | None = Field(default=None, max_length=30)
     company: str | None = Field(default=None, max_length=200)
     business_type: str | None = Field(default=None, max_length=100)
+
+    @field_validator("email", "phone", mode="before")
+    @classmethod
+    def blank_contact_to_none(cls, value: Any) -> Any:
+        return value.strip() or None if isinstance(value, str) else value
+
+    @field_validator("email")
+    @classmethod
+    def valid_email_if_provided(cls, value: str | None) -> str | None:
+        if value is not None and not validate_email(value):
+            raise ValueError("Enter a valid email address.")
+        return value
+
+    @field_validator("phone")
+    @classmethod
+    def valid_indian_phone_if_provided(cls, value: str | None) -> str | None:
+        if value is not None and not validate_indian_phone(value):
+            raise ValueError("Enter a valid Indian mobile number with 10 digits (or +91 followed by 10 digits).")
+        return value
 
 
 class LeadCreate(BaseModel):
@@ -52,6 +73,12 @@ class LeadCreate(BaseModel):
         if service is not None and "service_requirement" not in data:
             data["service_requirement"] = service
         return data
+
+    @model_validator(mode="after")
+    def require_one_valid_contact(self) -> "LeadCreate":
+        if not self.customer.email and not self.customer.phone:
+            raise ValueError("Provide at least one valid contact: email address or Indian mobile number.")
+        return self
 
 class LeadUpdate(BaseModel):
     consent: bool | None = None
