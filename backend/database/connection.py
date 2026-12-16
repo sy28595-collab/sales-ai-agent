@@ -4,7 +4,7 @@ import os
 from collections.abc import Generator
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, event, make_url
+from sqlalchemy import create_engine, event, inspect, make_url, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -15,9 +15,7 @@ DATABASE_URL = os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
 
 
 def _ensure_sqlite_folder(url: str) -> None:
-    """Create the folder for the SQLite file if it does not exist."""
     database = make_url(url).database
-
     if url.startswith("sqlite") and database and database != ":memory:":
         folder = os.path.dirname(os.path.abspath(database))
         os.makedirs(folder, exist_ok=True)
@@ -29,31 +27,17 @@ def _make_engine(url: str):
             url = url.replace("postgres://", "postgresql+psycopg://", 1)
         elif url.startswith("postgresql://"):
             url = url.replace("postgresql://", "postgresql+psycopg://", 1)
-
-        return create_engine(
-            url,
-            pool_pre_ping=True
-        )
+        return create_engine(url, pool_pre_ping=True)
 
     _ensure_sqlite_folder(url)
-
-    # FastAPI may use the same connection from different threads.
     connect_args = {"check_same_thread": False}
     database = make_url(url).database
-
     if database and database != ":memory:":
-        # Open a fresh connection per session.
-        return create_engine(
-            url,
-            connect_args=connect_args,
-            poolclass=NullPool
-        )
-
+        return create_engine(url, connect_args=connect_args, poolclass=NullPool)
     return create_engine(url, connect_args=connect_args)
 
 
 engine = _make_engine(DATABASE_URL)
-
 
 if DATABASE_URL.startswith("sqlite"):
     @event.listens_for(engine, "connect")
@@ -71,19 +55,23 @@ class Base(DeclarativeBase):
 
 
 def init_db() -> None:
-    """Create all registered tables if they do not already exist."""
+    """Create tables and apply additive schema updates for existing installations."""
     import backend.models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    inspector = inspect(engine)
+    if "conversations" in inspector.get_table_names():
+        columns = {column["name"] for column in inspector.get_columns("conversations")}
+        if "lead_data" not in columns:
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE conversations ADD COLUMN lead_data TEXT"))
 
 
 def get_db() -> Generator[Session, None, None]:
-    """Yield a database session and always close it."""
     db = SessionLocal()
     try:
         yield db
     except Exception:
-        # Never leave a half-finished write behind if the request fails.
         db.rollback()
         raise
     finally:
