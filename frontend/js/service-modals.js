@@ -1,4 +1,4 @@
-// Opens the matching detail modal when a card on the Services page is clicked.
+// Opens the matching detail modal when a card is clicked (Services page and homepage).
 (() => {
     'use strict';
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');

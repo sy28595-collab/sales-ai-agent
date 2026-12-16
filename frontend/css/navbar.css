@@ -150,7 +150,7 @@
 /* RESPONSIVE */
 
 @media (max-width: 850px) {
-    .site-header .navbar {
+    .site-header nav.navbar { /* "nav" so the contact page gets the same spacing */
         flex-wrap: wrap;
         justify-content: center;
         padding: 13px 18px;
@@ -160,6 +160,13 @@
         width: 100%;
         gap: 20px;
         flex-wrap: wrap;
+    }
+
+    /* Keep the sun/moon button in the top right corner, beside the logo */
+    .site-header .nav-links li:has(> #theme-toggle) {
+        position: absolute;
+        top: 10px;
+        right: 18px;
     }
 }
 
