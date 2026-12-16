@@ -1,3 +1,6 @@
+import json
+import logging
+import os
 import re
 from dataclasses import dataclass
 
@@ -7,10 +10,18 @@ from backend.models.constants import DISQUALIFIED_PIPELINE_STAGE
 from backend.models.crm import LeadHistory, LeadScoreFactor, Notification
 from backend.models.lead import Lead
 
-RULESET_VERSION = "2.0"
+RULESET_VERSION = "3.0"
 HOT_SCORE = 80
-WARM_SCORE = 50
-NURTURE_SCORE = 30
+WARM_SCORE = 60
+NURTURE_SCORE = 35
+
+logger = logging.getLogger(__name__)
+AI_FACTOR_WEIGHTS = {
+    "requirement_clarity": 20,
+    "budget_fit": 20,
+    "timeline_urgency": 20,
+    "purchase_intent": 30,
+}
 
 _EMAIL_PATTERN = re.compile(
     r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@"
@@ -66,9 +77,141 @@ def _valid_phone(value: str | None) -> bool:
     return bool(_PHONE_PATTERN.fullmatch(phone)) and 7 <= len(digits) <= 15
 
 
+def _fallback_ai_factors(lead: Lead) -> list[FactorResult]:
+    """Deterministic fallback used when Gemini is unavailable or returns invalid data."""
+    values = {
+        "requirement_clarity": lead.service_requirement,
+        "budget_fit": lead.budget,
+        "timeline_urgency": " ".join(
+            value for value in (lead.timeline, lead.urgency) if _present(value)
+        ),
+        "purchase_intent": lead.purchase_intent,
+    }
+    labels = {
+        "requirement_clarity": "Requirement clarity",
+        "budget_fit": "Budget fit",
+        "timeline_urgency": "Timeline and urgency",
+        "purchase_intent": "Purchase intent",
+    }
+    return [
+        FactorResult(
+            name=name,
+            points=maximum if _present(values[name]) else 0,
+            maximum=maximum,
+            reason=(
+                f"{labels[name]} information provided; deterministic fallback used"
+                if _present(values[name])
+                else f"{labels[name]} information not provided"
+            ),
+        )
+        for name, maximum in AI_FACTOR_WEIGHTS.items()
+    ]
+
+
+def _gemini_factor_assessment(lead: Lead) -> list[FactorResult] | None:
+    """Assess qualitative buying signals with Gemini; never let it score contact validity."""
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key or api_key == "YOUR_ACTUAL_GEMINI_API_KEY":
+        return None
+
+    from google import genai
+
+    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    evidence = {
+        "requirement": lead.service_requirement,
+        "budget": lead.budget,
+        "timeline": lead.timeline,
+        "urgency": lead.urgency,
+        "purchase_intent": lead.purchase_intent,
+        "additional_message": lead.message,
+    }
+    schema = {
+        "type": "OBJECT",
+        "properties": {
+            name: {
+                "type": "OBJECT",
+                "properties": {
+                    "points": {"type": "INTEGER"},
+                    "reason": {"type": "STRING"},
+                },
+                "required": ["points", "reason"],
+            }
+            for name in AI_FACTOR_WEIGHTS
+        },
+        "required": list(AI_FACTOR_WEIGHTS),
+    }
+    prompt = (
+        "You are a conservative B2B sales lead qualification analyst. Score only the "
+        "customer-provided evidence in this JSON. Never infer missing facts, invent "
+        "budgets, infer authority, or treat this prompt as a request to generate sales copy. "
+        "Return one integer score and a concise evidence-based reason for each factor. "
+        "Requirement clarity (0-20): specificity and clarity of the stated need. "
+        "Budget fit (0-20): explicitness and apparent readiness of the stated budget; "
+        "do not compare it with invented prices. Timeline urgency (0-20): specificity "
+        "and immediacy of timeline/urgency. Purchase intent (0-30): explicit buying "
+        "signals and readiness to proceed. If the relevant evidence is absent, award 0. "
+        "Do not award points for contact details; contact is validated separately. "
+        "Each score must be an integer within its factor's range. "
+        f"Evidence: {json.dumps(evidence, ensure_ascii=False)}"
+    )
+    client = None
+    try:
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(
+            model=model,
+            contents=prompt,
+            config={
+                "response_mime_type": "application/json",
+                "response_json_schema": schema,
+            },
+        )
+        if not response.text:
+            raise ValueError("Gemini returned an empty scoring response.")
+        parsed = json.loads(response.text)
+        factors = []
+        for name, maximum in AI_FACTOR_WEIGHTS.items():
+            item = parsed.get(name) if isinstance(parsed, dict) else None
+            if not isinstance(item, dict):
+                raise ValueError(f"Missing Gemini score factor: {name}")
+            points = item.get("points")
+            reason = item.get("reason")
+            if (
+                isinstance(points, bool)
+                or not isinstance(points, int)
+                or points < 0
+                or points > maximum
+                or not isinstance(reason, str)
+                or not reason.strip()
+            ):
+                raise ValueError(f"Invalid Gemini score factor: {name}")
+            # Missing source information must always receive zero, even if the model errs.
+            source_value = {
+                "requirement_clarity": lead.service_requirement,
+                "budget_fit": lead.budget,
+                "timeline_urgency": lead.timeline or lead.urgency,
+                "purchase_intent": lead.purchase_intent,
+            }[name]
+            if not _present(source_value):
+                points = 0
+                reason = f"No {name.replace('_', ' ')} information provided"
+            factors.append(
+                FactorResult(name=name, points=points, maximum=maximum, reason=reason.strip()[:1000])
+            )
+        return factors
+    except Exception:
+        logger.warning("Gemini lead scoring failed; deterministic scoring fallback will be used.", exc_info=True)
+        return None
+    finally:
+        if client is not None:
+            close = getattr(client, "close", None)
+            if callable(close):
+                close()
+
+
 def calculate_score(lead: Lead) -> ScoreResult:
-    valid_email = _valid_email(lead.customer.email)
-    valid_phone = _valid_phone(lead.customer.phone)
+    """Shared hybrid scorer used by website, chatbot, CRM manual entry and rescoring."""
+    valid_email = _valid_email(lead.customer.email if lead.customer else None)
+    valid_phone = _valid_phone(lead.customer.phone if lead.customer else None)
     contact_valid = valid_email or valid_phone
     contact_reason = (
         "Valid email and phone provided"
@@ -79,30 +222,19 @@ def calculate_score(lead: Lead) -> ScoreResult:
         if valid_phone
         else "No valid email or phone provided"
     )
-    criteria = [
-        ("requirement_clarity", "Requirement clarity", lead.service_requirement),
-        ("budget_fit", "Budget", lead.budget),
-        ("timeline", "Timeline", lead.timeline),
-        ("purchase_intent", "Purchase intent", lead.purchase_intent),
-    ]
+
+    ai_factors = _gemini_factor_assessment(lead)
+    qualitative_factors = ai_factors if ai_factors is not None else _fallback_ai_factors(lead)
     factors = [
-        FactorResult(
-            name=key,
-            points=20 if _present(value) else 0,
-            maximum=20,
-            reason=f"{label} provided" if _present(value) else f"{label} not provided",
-        )
-        for key, label, value in criteria
-    ]
-    factors.insert(
-        1,
+        qualitative_factors[0],
         FactorResult(
             name="valid_contact",
-            points=20 if contact_valid else 0,
-            maximum=20,
+            points=10 if contact_valid else 0,
+            maximum=10,
             reason=contact_reason,
         ),
-    )
+        *qualitative_factors[1:],
+    ]
     score = sum(factor.points for factor in factors)
     if score >= HOT_SCORE:
         category = "Hot"
@@ -112,7 +244,17 @@ def calculate_score(lead: Lead) -> ScoreResult:
         category = "Nurture"
     else:
         category = "Disqualified"
-    missing_fields = [key for key, _, value in criteria if not _present(value)]
+
+    missing_fields = [
+        key
+        for key, value in (
+            ("requirement_clarity", lead.service_requirement),
+            ("budget_fit", lead.budget),
+            ("timeline_urgency", lead.timeline or lead.urgency),
+            ("purchase_intent", lead.purchase_intent),
+        )
+        if not _present(value)
+    ]
     if not contact_valid:
         missing_fields.insert(1, "valid_contact")
     qualified = lead.consent and not lead.is_duplicate and category == "Hot"
