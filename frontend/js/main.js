@@ -23,6 +23,7 @@ if (toggleBtn) {
 }
 
 const leadForm = document.getElementById('leadForm');
+let formMessageTimeout;
 
 if (leadForm) {
     leadForm.addEventListener('submit', async (event) => {
@@ -37,6 +38,8 @@ if (leadForm) {
         payload.source = 'website_form';
 
         if (messageElement) {
+            window.clearTimeout(formMessageTimeout);
+            messageElement.classList.remove('is-fading-out');
             messageElement.textContent = 'Sending your enquiry...';
             messageElement.style.color = 'orange';
         }
@@ -61,6 +64,14 @@ if (leadForm) {
             if (messageElement) {
                 messageElement.textContent = 'Thank you! Your enquiry has been submitted successfully.';
                 messageElement.style.color = 'green';
+                messageElement.classList.remove('is-fading-out');
+                formMessageTimeout = window.setTimeout(() => {
+                    messageElement.classList.add('is-fading-out');
+                    window.setTimeout(() => {
+                        messageElement.textContent = '';
+                        messageElement.classList.remove('is-fading-out');
+                    }, 400);
+                }, 7000);
             }
             leadForm.reset();
         } catch (error) {
