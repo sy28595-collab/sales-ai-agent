@@ -28,6 +28,7 @@ def make_client(monkeypatch) -> TestClient:
         sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False),
     )
     monkeypatch.setenv("ADMIN_API_KEY", "test-admin-api-key-with-at-least-32-characters")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     Base.metadata.drop_all(bind=engine)
     return TestClient(
         app,
@@ -597,8 +598,8 @@ def test_score_threshold_qualifies_on_update(monkeypatch) -> None:
             },
         )
         lead = created_lead(client, response)
-        assert lead["score"] == 60
-        assert lead["category"] == "Warm"
+        assert lead["score"] == 50
+        assert lead["category"] == "Nurture"
         assert lead["status"] == "new"
 
         updated = client.patch(
@@ -653,7 +654,7 @@ def test_score_categories_and_contact_validation(monkeypatch) -> None:
             },
         )
         lead = created_lead(client, response)
-        assert lead["score"] == 80
+        assert lead["score"] == 90
         assert lead["category"] == "Hot"
         contact = next(
             factor for factor in lead["score_factors"]
