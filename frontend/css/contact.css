@@ -927,3 +927,178 @@ body.dark.contact-page .form-footer span {
 .contact-page #form-msg.is-fading-out {
     opacity: 0;
 }
+
+
+/* =========================================
+   FULL-WIDTH QUOTE FORM
+   Larger, readable fields with left alignment
+========================================= */
+@media (min-width: 769px) {
+    .contact-page .contact-hero {
+        min-height: calc(100svh - 76px);
+        height: auto;
+        padding: 34px clamp(24px, 5vw, 80px) 56px;
+        display: block;
+        box-sizing: border-box;
+    }
+
+    .contact-page .contact-container {
+        display: block;
+        width: 100%;
+        max-width: 1380px;
+        margin: 0 auto;
+    }
+
+    .contact-page .contact-info {
+        display: none;
+    }
+
+    .contact-page .quote-card {
+        width: 100%;
+        max-width: none;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 34px 40px 30px;
+        border-radius: 22px;
+    }
+
+    .contact-page .form-heading {
+        justify-content: flex-start;
+        padding-bottom: 22px;
+        margin-bottom: 24px;
+    }
+
+    .contact-page .form-heading h2 {
+        font-size: clamp(30px, 2.5vw, 38px);
+        line-height: 1.2;
+        margin: 9px 0 7px;
+    }
+
+    .contact-page .form-eyebrow {
+        font-size: 12px;
+        letter-spacing: 2px;
+    }
+
+    .contact-page .form-heading p {
+        font-size: 15px;
+    }
+
+    .contact-page #leadForm {
+        gap: 20px;
+        align-items: stretch;
+    }
+
+    .contact-page .form-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+    }
+
+    .contact-page .form-group {
+        gap: 9px;
+        min-width: 0;
+    }
+
+    .contact-page .form-group label {
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    .contact-page .form-group input,
+    .contact-page .form-group select {
+        height: 52px;
+        padding: 12px 15px;
+        font-size: 15px;
+        border-radius: 10px;
+    }
+
+    .contact-page .form-group textarea {
+        min-height: 125px;
+        padding: 14px 15px;
+        font-size: 15px;
+        border-radius: 10px;
+    }
+
+    .contact-page .checkbox-row {
+        align-items: center;
+        gap: 12px;
+    }
+
+    .contact-page .checkbox-row input {
+        width: 18px;
+        height: 18px;
+    }
+
+    .contact-page .checkbox-row label {
+        font-size: 13px;
+    }
+
+    .contact-page .submit-btn {
+        min-height: 54px;
+        font-size: 15px;
+        padding: 0 22px;
+    }
+
+    .contact-page #form-msg {
+        font-size: 14px;
+    }
+
+    .contact-page .form-footer span {
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 768px) {
+    .contact-page .contact-hero {
+        padding: 28px 18px 45px;
+    }
+
+    .contact-page .contact-info {
+        display: none;
+    }
+
+    .contact-page .contact-container {
+        display: block;
+        width: 100%;
+        max-width: 680px;
+        margin: 0 auto;
+    }
+
+    .contact-page .quote-card {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 28px 24px;
+    }
+
+    .contact-page .form-heading h2 {
+        font-size: 29px;
+    }
+
+    .contact-page .form-group label {
+        font-size: 13px;
+    }
+
+    .contact-page .form-group input,
+    .contact-page .form-group select,
+    .contact-page .form-group textarea {
+        font-size: 14px;
+    }
+
+    .contact-page .form-group input,
+    .contact-page .form-group select {
+        height: 48px;
+    }
+}
+
+@media (max-width: 520px) {
+    .contact-page .quote-card {
+        padding: 23px 17px;
+    }
+
+    .contact-page .form-heading p {
+        font-size: 13px;
+    }
+
+    .contact-page .form-row {
+        grid-template-columns: 1fr;
+    }
+}
