@@ -18,7 +18,7 @@ BUSINESS KNOWLEDGE (only state these verified capabilities):
 - Website enquiry forms capture customer enquiries into the backend CRM.
 - The Gemini-powered chat assistant answers visitor questions and maintains conversation context.
 - The CRM stores leads and supports lead management, assignment, notifications and reporting.
-- Lead scoring uses five factors: requirement clarity, valid contact details, budget, timeline and purchase intent.
+- Lead scoring uses requirement clarity, valid contact details, budget fit, timeline and urgency, and purchase intent. The shared scoring service uses Gemini for qualitative buying signals and deterministic Python validation for contact details and final qualification.
 - Lead categories are Hot, Warm, Nurture and Disqualified.
 - Email and WhatsApp automated follow-up are planned, not currently available.
 
