@@ -121,7 +121,7 @@ def test_duplicate_lead_reuses_customer_and_is_not_qualified(monkeypatch) -> Non
         assert duplicate_lead["customer"]["id"] == first_lead["customer"]["id"]
         assert duplicate_lead["is_duplicate"] is True
         assert duplicate_lead["duplicate_of_id"] == first_lead["id"]
-        assert duplicate_lead["category"] == "Warm"
+        assert duplicate_lead["category"] == "Nurture"
         assert duplicate_lead["status"] == "new"
 
 
@@ -149,7 +149,7 @@ def test_flat_website_payload_and_common_response_contract(monkeypatch) -> None:
         lead = created_lead(client, response)
         assert lead["customer"]["name"] == "Website Contact"
         assert lead["service_requirement"] == "CRM integration"
-        assert lead["score"] == 40
+        assert lead["score"] == 30
         assert lead["created_at"].endswith(("Z", "+00:00"))
         assert lead["updated_at"].endswith(("Z", "+00:00"))
 
@@ -427,7 +427,7 @@ def test_qualified_lead_is_scored_and_notified(monkeypatch) -> None:
         assert lead["category"] == "Hot"
         assert lead["status"] == "qualified"
         assert len(lead["score_factors"]) == 5
-        assert lead["scoring_version"] == "2.0"
+        assert lead["scoring_version"] == "3.0"
 
         notifications = client.get("/api/v1/notifications?unread_only=true")
         assert notifications.status_code == 200
@@ -478,9 +478,9 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
                 "timeline": "Next month",
                 "purchase_intent": "Ready",
             },
-            80,
+            90,
             "Hot",
-            [20, 0, 20, 20, 20],
+            [20, 0, 20, 20, 30],
         ),
         (
             "all factors",
@@ -492,7 +492,7 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
             },
             100,
             "Hot",
-            [20, 20, 20, 20, 20],
+            [20, 10, 20, 20, 30],
         ),
     ]
 
@@ -522,7 +522,7 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
                 "purchase_intent",
             ]
             assert [factor["points"] for factor in lead["score_factors"]] == expected_points
-            assert [factor["max_points"] for factor in lead["score_factors"]] == [20] * 5
+            assert [factor["max_points"] for factor in lead["score_factors"]] == [20, 10, 20, 20, 30]
 
             persisted = client.get(f"/api/v1/leads/{lead['id']}")
             assert persisted.status_code == 200
@@ -573,7 +573,7 @@ def test_consent_is_required_and_score_updates_after_lead_changes(monkeypatch) -
             f"/api/v1/leads/{lead['id']}", json={"purchase_intent": "Interested"}
         )
         assert updated.status_code == 200
-        assert response_data(updated)["score"] == 80
+        assert response_data(updated)["score"] == 90
         assert response_data(updated)["status"] == "qualified"
         assert len(response_data(client.get("/api/v1/notifications"))) == 1
 
@@ -678,8 +678,8 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
             },
         )
         warm_lead = created_lead(client, response)
-        assert warm_lead["score"] == 80
-        assert warm_lead["category"] == "Hot"
+        assert warm_lead["score"] == 70
+        assert warm_lead["category"] == "Warm"
 
         nurture_response = client.post(
             "/api/v1/leads",
@@ -706,9 +706,9 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
             },
         )
         warm_lead = created_lead(client, warm_response)
-        assert warm_lead["score"] == 60
-        assert warm_lead["category"] == "Warm"
-        assert len(response_data(client.get("/api/v1/notifications"))) == 1
+        assert warm_lead["score"] == 50
+        assert warm_lead["category"] == "Nurture"
+        assert len(response_data(client.get("/api/v1/notifications"))) == 0
 
 
 
