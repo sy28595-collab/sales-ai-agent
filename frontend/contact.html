@@ -166,7 +166,7 @@
                             <div class="form-group">
 
                                 <label for="lead-email">
-                                    Email Address <span>*</span>
+                                    Email Address <small>(Optional if phone is provided)</small>
                                 </label>
 
                                 <input
@@ -175,6 +175,7 @@
                                     name="email"
                                     placeholder="you@example.com"
                                     maxlength="255"
+                                    autocomplete="email"
                                 >
 
                             </div>
@@ -192,16 +193,17 @@
                             <div class="form-group">
 
                                 <label for="lead-phone">
-                                    Phone Number <span>*</span>
+                                    Phone Number <small>(Optional if email is provided)</small>
                                 </label>
 
                                 <input
                                     type="tel"
                                     id="lead-phone"
                                     name="phone"
-                                    placeholder="Enter phone number"
-                                    maxlength="30"
-                                    required
+                                    placeholder="10-digit Indian mobile number"
+                                    maxlength="15"
+                                    inputmode="tel"
+                                    autocomplete="tel"
                                 >
 
                             </div>
