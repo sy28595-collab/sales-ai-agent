@@ -1657,3 +1657,100 @@ body.dark.contact-page .form-footer span {
         font-size: clamp(9px, 0.65vw, 12px);
     }
 }
+
+
+/* =========================================
+   LAPTOP FIT - REDUCE FORM HEIGHT SLIGHTLY
+   Keep the full quote form visible on common
+   laptop viewports without making controls tiny.
+========================================= */
+@media (min-width: 1000px) and (max-width: 1700px) and (min-height: 700px) and (max-height: 1000px) {
+    .contact-page .contact-hero {
+        padding-top: 10px;
+        padding-bottom: 10px;
+        align-items: center;
+    }
+
+    .contact-page .contact-container {
+        gap: clamp(24px, 2.4vw, 38px);
+        align-items: center;
+    }
+
+    .contact-page .contact-info {
+        margin-top: clamp(0px, 7vh, 65px);
+    }
+
+    .contact-page .section-tag {
+        margin-bottom: 14px;
+    }
+
+    .contact-page .contact-info h1 {
+        font-size: clamp(38px, 3.2vw, 52px);
+        line-height: 1.06;
+    }
+
+    .contact-page .contact-description {
+        margin-top: 13px;
+        font-size: clamp(13px, 0.95vw, 15px);
+        line-height: 1.55;
+    }
+
+    .contact-page .quote-card {
+        padding: 14px 22px 12px;
+    }
+
+    .contact-page #leadForm {
+        gap: 6px;
+    }
+
+    .contact-page .form-row {
+        gap: 10px;
+    }
+
+    .contact-page .form-group {
+        gap: 3px;
+    }
+
+    .contact-page .form-group label {
+        font-size: 10.5px;
+        line-height: 1.2;
+    }
+
+    .contact-page .form-group input,
+    .contact-page .form-group select {
+        height: 36px;
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+
+    .contact-page .form-group textarea {
+        min-height: 48px;
+        height: 48px;
+        padding: 7px 10px;
+        font-size: 12px;
+        line-height: 1.35;
+    }
+
+    .contact-page .checkbox-row {
+        gap: 8px;
+    }
+
+    .contact-page .checkbox-row input {
+        width: 14px;
+        height: 14px;
+    }
+
+    .contact-page .checkbox-row label {
+        font-size: 9.5px;
+        line-height: 1.25;
+    }
+
+    .contact-page .submit-btn {
+        min-height: 37px;
+        font-size: 12px;
+    }
+
+    .contact-page .form-footer span {
+        font-size: 9.5px;
+    }
+}
