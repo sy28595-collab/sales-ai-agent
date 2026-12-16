@@ -9,6 +9,12 @@
     const status = document.getElementById('chat-status');
     const send = document.getElementById('chat-send');
     if (!toggle || !panel || !form || !input || !messages || !status || !send) return;
+    const finish = document.createElement('button');
+    finish.type = 'button';
+    finish.className = 'chat-finish';
+    finish.textContent = 'Finish chat & save enquiry';
+    finish.setAttribute('aria-label', 'Finish chat and save enquiry');
+    form.insertAdjacentElement('afterend', finish);
 
     const apiBase = (window.APP_CONFIG?.API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/+$/, '');
     const sessionStorageKey = 'salesai_chat_session_id';
@@ -36,6 +42,40 @@
     toggle.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
     close?.addEventListener('click', () => setOpen(false));
 
+    finish.addEventListener('click', async () => {
+        if (finish.disabled) return;
+        finish.disabled = true;
+        send.disabled = true;
+        status.textContent = 'Saving your enquiry...';
+        try {
+            const response = await fetch(`${apiBase}/chat/end`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: sessionId })
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok || !payload.success) {
+                throw new Error(payload.message || payload.detail || 'Unable to finish this chat.');
+            }
+            const data = payload.data || {};
+            if (data.lead_saved) {
+                status.textContent = `Enquiry saved to CRM • ${data.lead?.category || 'Lead'} lead • Score: ${data.lead?.score ?? 'Pending'}/100`;
+                input.disabled = true;
+                finish.textContent = 'Enquiry saved';
+            } else {
+                const missing = (data.required_missing || []).join(' and ');
+                status.textContent = data.message || payload.message ||
+                    (missing ? `Please share a valid ${missing} before finishing.` : 'Please share your name and a valid phone number, then finish the chat again.');
+                finish.disabled = false;
+                send.disabled = false;
+            }
+        } catch (error) {
+            status.textContent = error.message || 'Unable to save this enquiry. Please try again.';
+            finish.disabled = false;
+            send.disabled = false;
+        }
+    });
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const message = input.value.trim();
@@ -57,11 +97,7 @@
             const data = payload.data || {};
             if (!data.reply) throw new Error('The assistant returned an empty response.');
             addMessage(data.reply, 'assistant');
-            if (data.lead_saved && data.lead) {
-                status.textContent = `Enquiry saved to CRM • ${data.lead.category || 'Lead'} lead • Score: ${data.lead.score ?? 'Pending'}/100`;
-            } else {
-                status.textContent = '';
-            }
+            status.textContent = '';
         } catch (error) {
             status.textContent = error.message || 'Unable to connect. Please try again.';
         } finally {
