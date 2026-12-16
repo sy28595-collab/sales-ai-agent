@@ -1,10 +1,11 @@
 import re
 
 _EMAIL_PATTERN = re.compile(
-    r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@"
+    r"^[A-Za-z0-9.!#$%&'*+/=?^`{|}~-]+@"
     r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
-    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$"
+    r"(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$"
 )
+_PHONE_PATTERN = re.compile(r"\\+?[\\d\\s().-]+\\Z")
 
 
 def validate_email(email: str | None) -> bool:
@@ -15,13 +16,14 @@ def validate_email(email: str | None) -> bool:
 
 
 def validate_indian_phone(phone: str | None) -> bool:
-    """Accept a 10-digit Indian mobile number, optionally prefixed by +91 or 91."""
+    """Accept a 10-digit Indian mobile number with optional +91/91/0 prefix."""
     if not isinstance(phone, str) or not phone.strip():
         return False
     value = phone.strip()
-    if not re.fullmatch(r"[+]?[ds().-]+", value):
+    if not _PHONE_PATTERN.fullmatch(value):
         return False
-    digits = re.sub(r"\D", "", value)
+
+    digits = re.sub(r"\\D", "", value)
     if digits.startswith("91") and len(digits) == 12:
         digits = digits[2:]
     elif digits.startswith("0") and len(digits) == 11:
@@ -30,13 +32,14 @@ def validate_indian_phone(phone: str | None) -> bool:
 
 
 def validate_phone(phone: str | None) -> bool:
+    """Validate a general international phone number for chat/AI extraction."""
     if not isinstance(phone, str) or not phone.strip():
         return False
     value = phone.strip()
-    if not re.fullmatch(r"\+?[\d\s().-]+", value):
+    if not _PHONE_PATTERN.fullmatch(value):
         return False
-    digits = re.sub(r"\D", "", value)
-    return validate_indian_phone(value)
+    digits = re.sub(r"\\D", "", value)
+    return 7 <= len(digits) <= 15
 
 
 def validate_lead(lead: dict) -> list[str]:
