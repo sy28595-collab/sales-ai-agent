@@ -27,8 +27,16 @@ CRM clients may instead provide a nested `customer` object and
 are `website_form`, `chat`, and `manual`. A successful creation returns HTTP
 201 with only the new lead id under `data`; customer details and scoring results
 must be read through the authenticated CRM endpoint.
-Invalid contact values are accepted as enquiries but receive zero contact
-points; format checking is currently part of lead scoring, not request rejection.
+All three lead sources use the same shared hybrid scoring engine. CRM manual
+entries therefore receive the same factor breakdown and scoring rules as website
+and chatbot leads. Gemini assesses requirement clarity (20), budget fit (20),
+timeline/urgency (20), and purchase intent (30). Python validates contact
+details separately (10 points), enforces factor limits, and computes the final
+score. If Gemini is unavailable or returns invalid output, deterministic
+presence-based fallback scoring is used. Missing information is never inferred.
+
+A valid Indian mobile number is 10 digits beginning with 6–9 (optional +91,
+91, or 0 prefix), or the customer may provide a valid email address.
 
 ### `GET /api/v1/leads` — requires `X-API-Key`
 
