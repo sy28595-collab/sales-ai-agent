@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
+from backend.models import Conversation
+
 from backend.database import get_db
 from backend.schemas import APIResponse
 from backend.services.gemini_service import GeminiConfigurationError, GeminiServiceError, generate_reply
@@ -239,13 +241,12 @@ def abandon_chat(payload: ChatEndRequest, db: Session = Depends(get_db)):
     )
 
 
-@router.post("/sweep-abandoned", response_model=APIResponse[dict])
-def sweep_abandoned_chats(db: Session = Depends(get_db)):
-    """Finalize conversations idle for five minutes; intended for a scheduled Render cron call."""
+def process_idle_conversations(db: Session) -> int:
+    """Mark active chats idle for five minutes as abandoned and finalize eligible leads."""
     cutoff = datetime.now(timezone.utc) - timedelta(minutes=ABANDON_AFTER_MINUTES)
-    stale = db.query(__import__("backend.models", fromlist=["Conversation"]).Conversation).filter(
-        __import__("backend.models", fromlist=["Conversation"]).Conversation.status == "active",
-        __import__("backend.models", fromlist=["Conversation"]).Conversation.updated_at < cutoff,
+    stale = db.query(Conversation).filter(
+        Conversation.status == "active",
+        Conversation.updated_at < cutoff,
     ).all()
     processed = 0
     for conversation in stale:
@@ -255,4 +256,4 @@ def sweep_abandoned_chats(db: Session = Depends(get_db)):
         except Exception:
             db.rollback()
             logger.exception("Failed to finalize stale conversation %s", conversation.session_id)
-    return APIResponse(success=True, message="Abandoned chat sweep completed.", data={"processed": processed})
+    return processed
