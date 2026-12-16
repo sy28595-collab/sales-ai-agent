@@ -46,7 +46,7 @@ class CustomerCreate(BaseModel):
 
 class LeadCreate(BaseModel):
     customer: CustomerCreate
-    source: Literal["website_form", "chat", "manual"] = "website_form"
+    source: Literal["website_form", "chat", "manual"] = "manual"
     consent: bool
     service_requirement: str | None = None
     budget: str | None = Field(default=None, max_length=100)
