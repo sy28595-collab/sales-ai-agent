@@ -55,15 +55,21 @@ if (leadForm) {
             const result = await response.json().catch(() => ({}));
             if (!response.ok || !result.success) {
                 const detail = result.message || result.detail;
+                const validationMessage = Array.isArray(detail)
+                    ? detail.map((item) => item.msg).filter(Boolean).join(' ')
+                    : '';
                 const errorMessage = typeof detail === 'string'
                     ? detail
-                    : 'Please check your details and try again.';
+                    : (validationMessage || 'Please check your details and try again.');
                 throw new Error(errorMessage);
             }
 
+            const isDuplicate = Boolean(result.data?.is_duplicate);
             if (messageElement) {
-                messageElement.textContent = 'Thank you! Your enquiry has been submitted successfully.';
-                messageElement.style.color = 'green';
+                messageElement.textContent = isDuplicate
+                    ? 'We already have an enquiry with these contact details. Our team will review it and get in touch with you.'
+                    : 'Thank you! Your enquiry has been submitted successfully.';
+                messageElement.style.color = isDuplicate ? '#b45309' : 'green';
                 messageElement.classList.remove('is-fading-out');
                 formMessageTimeout = window.setTimeout(() => {
                     messageElement.classList.add('is-fading-out');
