@@ -14,6 +14,21 @@ def validate_email(email: str | None) -> bool:
     return len(value) <= 254 and bool(_EMAIL_PATTERN.fullmatch(value))
 
 
+def validate_indian_phone(phone: str | None) -> bool:
+    """Accept a 10-digit Indian mobile number, optionally prefixed by +91 or 91."""
+    if not isinstance(phone, str) or not phone.strip():
+        return False
+    value = phone.strip()
+    if not re.fullmatch(r"[+]?[ds().-]+", value):
+        return False
+    digits = re.sub(r"\D", "", value)
+    if digits.startswith("91") and len(digits) == 12:
+        digits = digits[2:]
+    elif digits.startswith("0") and len(digits) == 11:
+        digits = digits[1:]
+    return len(digits) == 10 and digits[0] in "6789"
+
+
 def validate_phone(phone: str | None) -> bool:
     if not isinstance(phone, str) or not phone.strip():
         return False
@@ -21,7 +36,7 @@ def validate_phone(phone: str | None) -> bool:
     if not re.fullmatch(r"\+?[\d\s().-]+", value):
         return False
     digits = re.sub(r"\D", "", value)
-    return 7 <= len(digits) <= 15
+    return validate_indian_phone(value)
 
 
 def validate_lead(lead: dict) -> list[str]:
