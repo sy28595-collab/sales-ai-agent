@@ -111,6 +111,14 @@
                 send.disabled = false;
                 resetIdleTimer();
             }
+            // Both successful outcomes close the backend conversation. Allow the
+            // visitor to continue only by creating a fresh session on next send.
+            sessionExpired = true;
+            hasConversation = false;
+            input.disabled = false;
+            send.disabled = false;
+            finish.disabled = true;
+            status.textContent += ' Send a message to start a new chat.';
         } catch (error) {
             status.textContent = error.message || 'Unable to save this enquiry. Please try again.';
             finish.disabled = false;
