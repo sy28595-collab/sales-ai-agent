@@ -41,18 +41,34 @@ to the deployed API base URL ending in `/api/v1`.
 
 ## Lead scoring and qualification
 
-Each of five factors contributes 20 points:
+All lead sources use the same shared scoring engine: website form, AI chatbot,
+CRM manual entry, and lead updates. The scorer combines Gemini's evidence-based
+assessment of qualitative buying signals with deterministic contact validation
+and qualification rules. If Gemini is unavailable or returns an invalid result,
+the service safely falls back to deterministic presence-based scoring.
 
-- **Requirement clarity**: 20 when the service requirement is non-empty.
-- **Valid contact**: 20 when either a conventional email address or a phone number containing 7–15 digits is provided.
-- **Budget fit**: 20 when a budget is provided. No budget-fit threshold is configured.
-- **Timeline**: 20 when a timeline is provided.
-- **Purchase intent**: 20 when purchase intent is provided.
+| Factor | Maximum points | Scoring responsibility |
+|---|---:|---|
+| Requirement clarity | 20 | Gemini assesses specificity of the stated need |
+| Valid contact | 10 | Python validates a valid email or Indian mobile number |
+| Budget fit | 20 | Gemini assesses clarity/readiness of the stated budget; no prices are invented |
+| Timeline & urgency | 20 | Gemini assesses the stated timeline and urgency |
+| Purchase intent | 30 | Gemini assesses explicit buying signals and readiness |
+| **Total** | **100** | |
 
-Scores classify as **Hot** (80–100), **Warm** (50–79), **Nurture** (30–49), or **Disqualified** (0–29). These factors are scored on presence only, except for contact format validation. Factor points and reasons are persisted.
+Gemini receives only the lead's supplied qualification details. Missing
+information must receive zero points; the model cannot invent facts or score
+contact validity. Python validates every returned score, enforces each factor's
+maximum, calculates the final total/category, and applies consent and duplicate
+qualification rules.
 
-A lead is marked qualified when it is Hot, has consent, and is not a duplicate. Newly Hot leads create an unread `high_priority_lead` in-app notification. Recalculating an already-Hot lead does not create another alert unless it first leaves the Hot category. Manual score overrides are preserved during rescoring.
-The Disqualified category keeps the lead status `disqualified` and uses the valid CRM pipeline stage `lost`; scoring does not overwrite manually advanced pipeline stages.
+Scores classify as **Hot** (80–100), **Warm** (60–79), **Nurture** (35–59),
+or **Disqualified** (0–34). Factor points, reasons, and ruleset version are
+persisted. A lead is qualified when it is Hot, has consent, and is not a
+duplicate. Newly Hot leads create an unread `high_priority_lead` notification.
+Manual score overrides are preserved during rescoring. The Disqualified
+category keeps status `disqualified` and uses pipeline stage `lost`;
+scoring does not overwrite manually advanced pipeline stages.
 
 ## API routes
 
