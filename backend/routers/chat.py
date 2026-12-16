@@ -111,7 +111,16 @@ def end_chat(payload: ChatEndRequest, db: Session = Depends(get_db)):
     # Name and a valid phone number are the minimum required details.
     name = lead_data.get("name")
     phone = lead_data.get("phone")
-    if not isinstance(name, str) or not name.strip() or not validate_phone(phone):
+    valid_name = isinstance(name, str) and len(name.strip()) >= 2 and any(
+        character.isalpha() for character in name
+    )
+    valid_phone = validate_phone(phone)
+    if not valid_name or not valid_phone:
+        required_missing = []
+        if not valid_name:
+            required_missing.append("name")
+        if not valid_phone:
+            required_missing.append("phone number")
         return APIResponse(
             success=True,
             message="Chat ended, but the lead was not saved because a valid name and phone number are required.",
@@ -119,10 +128,7 @@ def end_chat(payload: ChatEndRequest, db: Session = Depends(get_db)):
                 "lead_saved": False,
                 "lead": None,
                 "missing_information": missing["missing_fields"],
-                "required_missing": [
-                    field for field, value in (("name", name), ("phone", phone))
-                    if not isinstance(value, str) or not value.strip()
-                ],
+                "required_missing": required_missing,
             },
         )
 
