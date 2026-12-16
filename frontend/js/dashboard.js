@@ -989,6 +989,14 @@
     const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
     const PHONE_PATTERN = /^\+?[\d\s().-]+$/;
 
+    function isValidIndianPhone(phone) {
+        if (!PHONE_PATTERN.test(phone)) return false;
+        let digits = phone.replace(/\D/g, "");
+        if (digits.startsWith("91") && digits.length === 12) digits = digits.slice(2);
+        else if (digits.startsWith("0") && digits.length === 11) digits = digits.slice(1);
+        return digits.length === 10 && /^[6-9]\d{9}$/.test(digits);
+    }
+
     function setFieldError(input, message) {
         const error = input.parentElement.querySelector(".field-error");
         input.classList.toggle("is-invalid", Boolean(message));
@@ -1012,12 +1020,11 @@
         const name = f.name.value.trim();
         const email = f.email.value.trim();
         const phone = f.phone.value.trim();
-        const phoneDigits = phone.replace(/\D/g, "").length;
         const errors = {
             name: name ? "" : "Enter the customer's name.",
             email: email && !EMAIL_PATTERN.test(email) ? "Enter a valid email address, like name@company.com." : "",
-            phone: phone && (!PHONE_PATTERN.test(phone) || phoneDigits < 7 || phoneDigits > 15)
-                ? "Enter a valid phone number (7 to 15 digits)." : "",
+            phone: phone && !isValidIndianPhone(phone)
+                ? "Enter a valid Indian mobile number (10 digits, starting 6–9)." : "",
         };
         if (!email && !phone) errors.email = "Add an email address or a phone number.";
         [f.name, f.email, f.phone].forEach((input) => setFieldError(input, errors[input.name]));
