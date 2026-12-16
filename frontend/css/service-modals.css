@@ -1,0 +1,185 @@
+/* =========================================================
+   Service detail modals (services.html)
+   Colours come from site-theme.css. --accent and --soft come
+   from the service-card--* class shared with the matching card.
+   ========================================================= */
+
+/* ---------- Clickable cards ---------- */
+.service-card[data-service-modal] { cursor: pointer; }
+button.service-arrow { padding: 0; border: 0; line-height: 1; cursor: pointer; }
+.service-card[data-service-modal]:hover .service-arrow { transform: translate(3px, -3px); }
+.service-icon { transition: transform .25s ease; }
+.service-card[data-service-modal]:hover .service-icon { transform: scale(1.06) rotate(-2deg); }
+
+/* ---------- Glass panel ---------- */
+.service-modal {
+    --glass: rgba(255, 252, 249, .84);
+    --glass-edge: rgba(255, 255, 255, .85);
+    --tile: rgba(255, 255, 255, .62);
+
+    position: fixed;
+    inset: 0;
+    width: min(760px, calc(100vw - 32px));
+    max-width: none;
+    max-height: min(820px, calc(100vh - 40px));
+    max-height: min(820px, calc(100dvh - 40px));
+    margin: auto;
+    overflow: hidden;
+    flex-direction: column;
+
+    border: 1px solid var(--glass-edge);
+    border-radius: 26px;
+    background:
+        radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 42%),
+        radial-gradient(circle at 0% 100%, rgba(236, 72, 153, .10), transparent 40%),
+        var(--glass);
+    color: var(--site-text);
+    box-shadow: 0 40px 90px -30px rgba(67, 20, 7, .5), inset 0 1px 0 var(--glass-edge);
+    backdrop-filter: blur(26px) saturate(160%);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+}
+body.dark .service-modal {
+    --glass: rgba(35, 19, 33, .82);
+    --glass-edge: rgba(255, 255, 255, .13);
+    --tile: rgba(255, 255, 255, .05);
+}
+.service-modal[open] { display: flex; animation: service-modal-in .34s cubic-bezier(.2, .8, .2, 1) both; }
+.service-modal.is-closing { animation: service-modal-out .2s ease-in both; }
+.service-modal::backdrop {
+    background: rgba(28, 10, 20, .38);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    animation: service-fade-in .25s ease both;
+}
+.service-modal.is-closing::backdrop { animation: service-fade-out .2s ease both; }
+
+@keyframes service-modal-in { from { opacity: 0; transform: translateY(22px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes service-modal-out { to { opacity: 0; transform: translateY(12px) scale(.98); } }
+@keyframes service-fade-in { from { opacity: 0; } }
+@keyframes service-fade-out { to { opacity: 0; } }
+
+/* ---------- Header ---------- */
+.sm-head { display: flex; align-items: center; gap: 18px; padding: 26px 28px 20px; border-bottom: 1px solid var(--site-border); }
+.sm-head .service-icon { flex-shrink: 0; }
+.sm-heading { flex: 1; min-width: 0; }
+.sm-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sm-title-row h2 { font-size: 24px; font-weight: 800; line-height: 1.2; letter-spacing: -.6px; }
+.sm-heading p { margin-top: 5px; color: var(--site-text-2); font-size: 14.5px; line-height: 1.5; }
+.sm-close {
+    align-self: flex-start; flex-shrink: 0;
+    display: grid; place-items: center; width: 40px; height: 40px;
+    border: 1px solid var(--site-border-strong); border-radius: 50%;
+    background: var(--tile); color: var(--site-text-2); cursor: pointer;
+    transition: transform .2s ease, color .2s ease;
+}
+.sm-close:hover { color: var(--site-text); transform: rotate(90deg); }
+.sm-close svg { width: 18px; height: 18px; }
+
+/* ---------- Body ---------- */
+.sm-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 28px 26px; display: grid; gap: 22px; align-content: start; }
+.sm-body h3 { margin-bottom: 11px; font-size: 15px; font-weight: 700; }
+.sm-body ul, .sm-body ol { list-style: none; }
+.sm-text { color: var(--site-text-2); font-size: 14px; line-height: 1.6; }
+
+.sm-tile { border: 1px solid var(--site-border); border-radius: 16px; background: var(--tile); }
+
+.sm-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sm-features li { padding: 15px 16px; transition: transform .2s ease, border-color .2s ease; }
+.sm-features li:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.sm-features li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.sm-features strong { display: block; margin-bottom: 3px; font-size: 14px; }
+.sm-features span { display: block; color: var(--site-text-2); font-size: 13.5px; line-height: 1.5; }
+
+/* Lead Capture: the path an enquiry takes */
+.sm-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sm-flow li { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.35; }
+.sm-flow li:not(:last-child)::after {
+    content: ""; position: absolute; top: 25px; left: calc(50% + 34px); right: calc(-50% + 24px);
+    border-top: 2px dashed color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.sm-flow svg {
+    width: 52px; height: 52px; padding: 13px; border-radius: 16px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent);
+}
+
+/* AI Chat Assistant: example conversation */
+.sm-chat { display: grid; gap: 9px; padding: 16px; }
+.sm-chat p { width: fit-content; max-width: 82%; padding: 9px 14px; border-radius: 16px; font-size: 13.5px; line-height: 1.5; }
+.sm-chat .from-bot { border: 1px solid var(--site-border); border-bottom-left-radius: 5px; background: var(--site-surface-solid); }
+.sm-chat .from-user { justify-self: end; border-bottom-right-radius: 5px; background: color-mix(in srgb, var(--accent) 18%, var(--site-surface-solid)); }
+
+/* Lead Scoring */
+.sm-factors li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 11px 16px; font-size: 13.5px; }
+.sm-factors li + li { border-top: 1px solid var(--site-border); }
+.sm-factors span { color: var(--site-text-2); }
+.sm-factors b { flex-shrink: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.sm-example { padding: 18px; display: grid; gap: 14px; }
+.sm-example-top { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.sm-example-top .sm-text { color: var(--site-text); }
+.sm-total { flex-shrink: 0; text-align: right; line-height: 1.2; }
+.sm-total strong { display: block; font-size: 30px; font-weight: 800; letter-spacing: -1px; }
+.sm-total small { font-size: 14px; font-weight: 600; color: var(--site-text-3); letter-spacing: 0; }
+.sm-total em { font-size: 13px; font-style: normal; font-weight: 700; color: #b45309; }
+body.dark .sm-total em { color: #fbbf24; }
+.sm-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.sm-bar li { font-size: 12px; line-height: 1.35; color: var(--site-text-2); }
+.sm-bar li::before { content: ""; display: block; height: 10px; margin-bottom: 7px; border-radius: 99px; background: var(--site-border-strong); }
+.sm-bar li.is-earned::before { background: var(--site-grad); }
+.sm-bar b { display: block; color: var(--site-text); font-size: 13px; }
+
+.sm-categories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sm-categories li { padding: 12px 14px; }
+.sm-categories strong { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.sm-categories strong::before { content: ""; flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); }
+.sm-categories span { color: var(--site-text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* Follow-up: not available yet */
+.sm-soon { display: flex; align-items: center; gap: 14px; padding: 15px 17px; border-style: dashed; border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.sm-soon svg { flex-shrink: 0; width: 28px; height: 28px; color: var(--accent); }
+.sm-soon strong { display: block; font-size: 14.5px; }
+
+/* ---------- Footer ---------- */
+.sm-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 28px; border-top: 1px solid var(--site-border); }
+.sm-foot p { color: var(--site-text-2); font-size: 13px; line-height: 1.45; }
+.sm-cta {
+    flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 46px; padding: 11px 22px;
+    border: 0; border-radius: 13px;
+    background: var(--site-grad); color: #fff;
+    font-size: 15px; font-weight: 700; line-height: 1.2; text-decoration: none; cursor: pointer;
+    box-shadow: 0 14px 28px -12px rgba(236, 72, 153, .6);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.sm-cta:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -12px rgba(236, 72, 153, .7); }
+.sm-cta:disabled { background: var(--site-border-strong); color: var(--site-text-2); box-shadow: none; transform: none; cursor: not-allowed; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 680px) {
+    .service-modal { width: calc(100vw - 20px); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); border-radius: 22px; }
+    .sm-head { align-items: flex-start; gap: 13px; padding: 18px 16px 15px; }
+    .sm-head .service-icon { flex-basis: 50px; width: 50px; height: 50px; border-radius: 15px; }
+    .sm-head .service-icon svg { width: 28px; height: 28px; }
+    .sm-title-row h2 { font-size: 20px; }
+    .sm-heading p { font-size: 13.5px; }
+    .sm-body { padding: 17px 16px 20px; gap: 20px; }
+    .sm-features { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+    .sm-flow, .sm-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sm-flow { gap: 16px 10px; }
+    .sm-flow li::after { display: none; }
+    .sm-example-top { align-items: flex-start; flex-direction: column; gap: 10px; }
+    .sm-total { text-align: left; }
+    .sm-bar { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+    .sm-bar li { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 10px; font-size: 13px; }
+    .sm-bar li::before { margin: 0; height: 8px; }
+    .sm-foot { flex-direction: column; align-items: stretch; gap: 10px; padding: 13px 16px 16px; }
+    .sm-foot p { text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .service-modal[open], .service-modal.is-closing,
+    .service-modal::backdrop, .service-modal.is-closing::backdrop { animation: none; }
+    .sm-close:hover, .sm-cta:hover, .sm-features li:hover,
+    .service-card[data-service-modal]:hover .service-icon { transform: none; }
+}

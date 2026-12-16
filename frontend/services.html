@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/navbar.css">
 <link rel="stylesheet" href="css/services.css">
 <link rel="stylesheet" href="css/chat-widget.css">
+<link rel="stylesheet" href="css/service-modals.css">
 <link rel="stylesheet" href="css/site-theme.css">
 </head>
 <body class="services-page">
@@ -34,18 +35,158 @@
 <p>Smart tools to capture, qualify and manage your business leads.</p><div class="intro-rule" aria-hidden="true"></div>
 </section>
 <section class="services-grid" aria-label="SalesAI Agent services">
-<article class="service-card service-card--blue"><div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="18" cy="16" r="7" stroke="currentColor" stroke-width="3"/><circle cx="33" cy="18" r="5" stroke="currentColor" stroke-width="3"/><path d="M5 39c0-7 5.8-12 13-12s13 5 13 12M29 29c7-1 13 3 14 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div><div class="service-copy"><div class="service-title-row"><h2>Lead Capture</h2><span class="service-tag tag-live">Available</span></div><p>Collect customer enquiries through the website form and send lead details securely to the backend for processing.</p></div><a class="service-arrow" href="contact.html" aria-label="Get a quote for Lead Capture">↗</a><span class="card-orb" aria-hidden="true"></span></article>
-<article class="service-card service-card--purple"><div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 11h32a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H22l-10 6v-6H8a4 4 0 0 1-4-4V15a4 4 0 0 1 4-4Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="16" cy="24" r="2.5" fill="currentColor"/><circle cx="24" cy="24" r="2.5" fill="currentColor"/><circle cx="32" cy="24" r="2.5" fill="currentColor"/></svg></div><div class="service-copy"><div class="service-title-row"><h2>AI Chat Assistant</h2><span class="service-tag tag-live">Available</span></div><p>Engage website visitors, answer business enquiries and retain conversation context for a smoother customer experience.</p></div><a class="service-arrow" href="contact.html" aria-label="Ask about the AI Chat Assistant">↗</a><span class="card-orb" aria-hidden="true"></span></article>
-<article class="service-card service-card--green"><div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 39V26h8v13M20 39V17h8v22M32 39V8h8v31" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="m8 19 11-7 9 2 12-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="service-copy"><div class="service-title-row"><h2>Lead Scoring</h2><span class="service-tag tag-live">Available</span></div><p>Evaluate enquiries using five scoring factors and categorize leads as Hot, Warm, Nurture or Disqualified.</p></div><a class="service-arrow" href="contact.html" aria-label="Get a quote for Lead Scoring">↗</a><span class="card-orb" aria-hidden="true"></span></article>
-<article class="service-card service-card--orange"><div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="4" y="9" width="40" height="30" rx="5" stroke="currentColor" stroke-width="3"/><path d="m7 13 17 14 17-14" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="service-copy"><div class="service-title-row"><h2>Email / WhatsApp Follow-up</h2><span class="service-tag tag-planned">Planned</span></div><p>Planned follow-up workflows for keeping prospects informed and helping sales teams stay connected.</p></div><a class="service-arrow" href="contact.html" aria-label="Ask about follow-up integrations">↗</a><span class="card-orb" aria-hidden="true"></span></article>
+<article class="service-card service-card--blue" data-service-modal="service-lead-capture"><div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="18" cy="16" r="7" stroke="currentColor" stroke-width="3"/><circle cx="33" cy="18" r="5" stroke="currentColor" stroke-width="3"/><path d="M5 39c0-7 5.8-12 13-12s13 5 13 12M29 29c7-1 13 3 14 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div><div class="service-copy"><div class="service-title-row"><h2>Lead Capture</h2><span class="service-tag tag-live">Available</span></div><p>Collect customer enquiries through the website form and send lead details securely to the backend for processing.</p></div><button class="service-arrow" type="button" aria-haspopup="dialog" aria-label="View Lead Capture details">↗</button><span class="card-orb" aria-hidden="true"></span></article>
+<article class="service-card service-card--purple" data-service-modal="service-chat-assistant"><div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 11h32a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H22l-10 6v-6H8a4 4 0 0 1-4-4V15a4 4 0 0 1 4-4Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="16" cy="24" r="2.5" fill="currentColor"/><circle cx="24" cy="24" r="2.5" fill="currentColor"/><circle cx="32" cy="24" r="2.5" fill="currentColor"/></svg></div><div class="service-copy"><div class="service-title-row"><h2>AI Chat Assistant</h2><span class="service-tag tag-live">Available</span></div><p>Engage website visitors, answer business enquiries and retain conversation context for a smoother customer experience.</p></div><button class="service-arrow" type="button" aria-haspopup="dialog" aria-label="View AI Chat Assistant details">↗</button><span class="card-orb" aria-hidden="true"></span></article>
+<article class="service-card service-card--green" data-service-modal="service-lead-scoring"><div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 39V26h8v13M20 39V17h8v22M32 39V8h8v31" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="m8 19 11-7 9 2 12-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="service-copy"><div class="service-title-row"><h2>Lead Scoring</h2><span class="service-tag tag-live">Available</span></div><p>Evaluate enquiries using five scoring factors and categorize leads as Hot, Warm, Nurture or Disqualified.</p></div><button class="service-arrow" type="button" aria-haspopup="dialog" aria-label="View Lead Scoring details">↗</button><span class="card-orb" aria-hidden="true"></span></article>
+<article class="service-card service-card--orange" data-service-modal="service-follow-up"><div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="4" y="9" width="40" height="30" rx="5" stroke="currentColor" stroke-width="3"/><path d="m7 13 17 14 17-14" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="service-copy"><div class="service-title-row"><h2>Email / WhatsApp Follow-up</h2><span class="service-tag tag-planned">Planned</span></div><p>Planned follow-up workflows for keeping prospects informed and helping sales teams stay connected.</p></div><button class="service-arrow" type="button" aria-haspopup="dialog" aria-label="View Email / WhatsApp Follow-up details">↗</button><span class="card-orb" aria-hidden="true"></span></article>
 </section><p class="services-note">Explore how SalesAI Agent can support your lead management workflow.</p>
 </main>
 <footer class="services-footer"><p>© 2026 SalesAI Agent <span aria-hidden="true">|</span> Project 01 - AI Lead Generation</p></footer>
+<!-- Service details, opened from the cards above -->
+<dialog class="service-modal service-card--blue" id="service-lead-capture" aria-labelledby="service-lead-capture-title">
+    <div class="sm-head">
+        <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="18" cy="16" r="7" stroke="currentColor" stroke-width="3"/><circle cx="33" cy="18" r="5" stroke="currentColor" stroke-width="3"/><path d="M5 39c0-7 5.8-12 13-12s13 5 13 12M29 29c7-1 13 3 14 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div>
+        <div class="sm-heading">
+            <div class="sm-title-row"><h2 id="service-lead-capture-title">Lead Capture</h2><span class="service-tag tag-live">Available</span></div>
+            <p>Turn website enquiries into CRM leads automatically.</p>
+        </div>
+        <button class="sm-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="sm-body">
+        <section>
+            <h3>How an enquiry reaches the CRM</h3>
+            <ol class="sm-flow">
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>Visitor fills in the form</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Details are sent securely</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Duplicates are checked</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 11-3.3M15 18l2.5 2.5L22 16"/></svg>Lead appears in the CRM</li>
+            </ol>
+        </section>
+        <section>
+            <h3>What it does</h3>
+            <ul class="sm-features">
+                <li class="sm-tile"><strong>Website enquiry form</strong><span>Visitors choose a service, describe what they need and agree to be contacted, all on one page.</span></li>
+                <li class="sm-tile"><strong>Customer details</strong><span>Collects name, email, phone, company and requirements, so your team has context before the first call.</span></li>
+                <li class="sm-tile"><strong>Automatic lead creation</strong><span>Every enquiry becomes a scored lead in the CRM, with no copying or manual entry.</span></li>
+                <li class="sm-tile"><strong>Duplicate detection</strong><span>A repeat enquiry from the same email or phone within 30 days is flagged and linked to the original lead.</span></li>
+                <li class="sm-tile"><strong>Secure submission</strong><span>Details go to the backend over an encrypted connection, and only signed-in admins can view the saved leads.</span></li>
+            </ul>
+        </section>
+    </div>
+    <div class="sm-foot"><p>Tell us what you need and we'll get back to you.</p><a class="sm-cta" href="contact.html">Get a Quote</a></div>
+</dialog>
+<dialog class="service-modal service-card--purple" id="service-chat-assistant" aria-labelledby="service-chat-assistant-title">
+    <div class="sm-head">
+        <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 11h32a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H22l-10 6v-6H8a4 4 0 0 1-4-4V15a4 4 0 0 1 4-4Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="16" cy="24" r="2.5" fill="currentColor"/><circle cx="24" cy="24" r="2.5" fill="currentColor"/><circle cx="32" cy="24" r="2.5" fill="currentColor"/></svg></div>
+        <div class="sm-heading">
+            <div class="sm-title-row"><h2 id="service-chat-assistant-title">AI Chat Assistant</h2><span class="service-tag tag-live">Available</span></div>
+            <p>A website assistant that answers questions and captures leads.</p>
+        </div>
+        <button class="sm-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="sm-body">
+        <section>
+            <h3>Example conversation</h3>
+            <div class="sm-chat sm-tile">
+                <p class="from-user">We get a lot of website enquiries and need help sorting them.</p>
+                <p class="from-bot">Lead scoring could help with that. What kind of business do you run?</p>
+                <p class="from-user">A real estate agency. You can reach me at priya@example.com.</p>
+                <p class="from-bot">Thanks! I've saved your enquiry to our CRM. Our team can review your requirements.</p>
+            </div>
+        </section>
+        <section>
+            <h3>What it does</h3>
+            <ul class="sm-features">
+                <li class="sm-tile"><strong>Answers questions</strong><span>Replies to questions about our company and services at any time of day.</span></li>
+                <li class="sm-tile"><strong>Remembers the conversation</strong><span>Understands each query in the context of earlier messages, so visitors don't have to repeat themselves.</span></li>
+                <li class="sm-tile"><strong>Collects requirements</strong><span>Asks one question at a time about needs, budget and timeline, and takes contact details when visitors offer them.</span></li>
+                <li class="sm-tile"><strong>Finds potential leads</strong><span>Picks out the contact details and requirements from the conversation.</span></li>
+                <li class="sm-tile"><strong>Saves leads to the CRM</strong><span>Once a visitor has shared an email or phone number and what they need, the lead is saved and scored automatically.</span></li>
+            </ul>
+        </section>
+    </div>
+    <div class="sm-foot"><p>Opens the chat on this page.</p><button class="sm-cta" type="button" data-open-chat>Try AI Assistant</button></div>
+</dialog>
+<dialog class="service-modal service-card--green" id="service-lead-scoring" aria-labelledby="service-lead-scoring-title">
+    <div class="sm-head">
+        <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 39V26h8v13M20 39V17h8v22M32 39V8h8v31" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="m8 19 11-7 9 2 12-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="sm-heading">
+            <div class="sm-title-row"><h2 id="service-lead-scoring-title">Lead Scoring</h2><span class="service-tag tag-live">Available</span></div>
+            <p>See which enquiries to follow up first, and why.</p>
+        </div>
+        <button class="sm-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="sm-body">
+        <section>
+            <h3>Five factors, 100 points</h3>
+            <ul class="sm-factors sm-tile">
+                <li><div><strong>Requirement clarity</strong> <span>The customer says what they need</span></div><b>20 points</b></li>
+                <li><div><strong>Valid contact details</strong> <span>A valid email address or phone number</span></div><b>20 points</b></li>
+                <li><div><strong>Budget</strong> <span>A budget is shared</span></div><b>20 points</b></li>
+                <li><div><strong>Timeline</strong> <span>A start date or deadline is shared</span></div><b>20 points</b></li>
+                <li><div><strong>Purchase intent</strong> <span>The customer shows they plan to buy</span></div><b>20 points</b></li>
+            </ul>
+        </section>
+        <section>
+            <h3>Example: how a score adds up</h3>
+            <div class="sm-example sm-tile">
+                <div class="sm-example-top">
+                    <p class="sm-text">“We need a chat assistant on our website next month. Email me at priya@example.com.”</p>
+                    <p class="sm-total"><strong>60<small> / 100</small></strong><em>Warm lead</em></p>
+                </div>
+                <ul class="sm-bar">
+                    <li class="is-earned">Requirement <b>20</b></li>
+                    <li class="is-earned">Contact <b>20</b></li>
+                    <li>Budget <b>0</b></li>
+                    <li class="is-earned">Timeline <b>20</b></li>
+                    <li>Intent <b>0</b></li>
+                </ul>
+                <p class="sm-text">No budget or purchase intent yet, so those two factors score 0. Sharing a budget would bring this lead to 80 and make it Hot.</p>
+            </div>
+        </section>
+        <section>
+            <h3>Lead categories</h3>
+            <ul class="sm-categories">
+                <li class="sm-tile" style="--tone: #f43f5e"><strong>Hot</strong><span>80–100</span></li>
+                <li class="sm-tile" style="--tone: #f59e0b"><strong>Warm</strong><span>50–79</span></li>
+                <li class="sm-tile" style="--tone: #3b82f6"><strong>Nurture</strong><span>30–49</span></li>
+                <li class="sm-tile" style="--tone: #a8a29e"><strong>Disqualified</strong><span>0–29</span></li>
+            </ul>
+        </section>
+    </div>
+    <div class="sm-foot"><p>Admin sign-in is required.</p><a class="sm-cta" href="dashboard.html">Explore CRM Dashboard</a></div>
+</dialog>
+<dialog class="service-modal service-card--orange" id="service-follow-up" aria-labelledby="service-follow-up-title">
+    <div class="sm-head">
+        <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="4" y="9" width="40" height="30" rx="5" stroke="currentColor" stroke-width="3"/><path d="m7 13 17 14 17-14" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="sm-heading">
+            <div class="sm-title-row"><h2 id="service-follow-up-title">Email / WhatsApp Follow-up</h2><span class="service-tag tag-planned">Planned</span></div>
+            <p>Planned tools for staying in touch with every lead.</p>
+        </div>
+        <button class="sm-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="sm-body">
+        <div class="sm-soon sm-tile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <div><strong>Coming soon</strong><p class="sm-text">This service is planned and isn't available yet. Here is what we intend to build.</p></div>
+        </div>
+        <section>
+            <h3>Planned features</h3>
+            <ul class="sm-features">
+                <li class="sm-tile"><strong>Automated email follow-ups</strong><span>Emails that would go out after an enquiry, so no prospect is left waiting.</span></li>
+                <li class="sm-tile"><strong>WhatsApp reminders</strong><span>Follow-up reminders on WhatsApp to keep the conversation going.</span></li>
+                <li class="sm-tile"><strong>Lead-based communication</strong><span>Messages that would match each lead's category and requirements.</span></li>
+                <li class="sm-tile"><strong>Follow-up tracking</strong><span>A view of who has been contacted and who still needs a reply.</span></li>
+            </ul>
+        </section>
+    </div>
+    <div class="sm-foot"><p>We're still working on this one.</p><button class="sm-cta" type="button" disabled>Coming Soon</button></div>
+</dialog>
 <button class="chat-toggle" id="chat-toggle" type="button" aria-label="Open AI sales assistant" aria-expanded="false">💬</button>
 <section class="chat-window" id="chat-window" aria-label="AI sales assistant" aria-hidden="true">
 <header class="chat-header"><div><strong>SalesAI Assistant</strong><span>Usually replies in a few seconds</span></div><button class="chat-close" id="chat-close" type="button" aria-label="Close chat">×</button></header>
 <div class="chat-messages" id="chat-messages" aria-live="polite"><div class="chat-message assistant-message">Hi! I’m the SalesAI assistant. How can I help with your business requirements?</div></div>
 <p class="chat-status" id="chat-status" role="status"></p><form class="chat-input-area" id="chat-form"><label class="visually-hidden" for="chat-input">Your message</label><input id="chat-input" name="message" type="text" maxlength="4000" placeholder="Type your message..." autocomplete="off" required><button id="chat-send" type="submit">Send</button></form>
 <p class="chat-disclaimer">Please do not share passwords or sensitive personal information.</p></section>
-<script src="config.js"></script><script src="js/main.js"></script><script src="js/chat-widget.js"></script>
+<script src="config.js"></script><script src="js/main.js"></script><script src="js/chat-widget.js"></script><script src="js/service-modals.js"></script>
 </body></html>
