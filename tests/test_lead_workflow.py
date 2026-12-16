@@ -11,7 +11,7 @@ from backend.models.constants import PIPELINE_STAGES
 from backend.models.crm import LeadScoreFactor
 from backend.models.customer import Customer
 from backend.models.lead import Lead
-from backend.services import lead_management
+from backend.services import lead_management, lead_scoring
 from backend.services.lead_scoring import FactorResult, save_lead_score
 
 
@@ -443,6 +443,38 @@ def test_qualified_lead_is_scored_and_notified(monkeypatch) -> None:
         assert response_data(client.get("/api/v1/notifications?unread_only=true")) == []
 
 
+def test_manual_add_uses_shared_hybrid_scoring(monkeypatch) -> None:
+    with make_client(monkeypatch) as client:
+        monkeypatch.setattr(
+            lead_scoring,
+            "_gemini_factor_assessment",
+            lambda _lead: [
+                FactorResult("requirement_clarity", 18, 20, "Specific CRM integration need"),
+                FactorResult("budget_fit", 16, 20, "Budget is explicitly stated"),
+                FactorResult("timeline_urgency", 15, 20, "Timeline is stated"),
+                FactorResult("purchase_intent", 24, 30, "Strong buying signal"),
+            ],
+        )
+        response = client.post(
+            "/api/v1/leads",
+            json={
+                "customer": {"name": "Manual Hybrid Lead", "email": "manual@example.com"},
+                "source": "manual",
+                "consent": True,
+                "service_requirement": "CRM integration",
+                "budget": "₹2 lakh",
+                "timeline": "Within 30 days",
+                "purchase_intent": "Ready to proceed",
+            },
+        )
+        assert response.status_code == 201
+        lead = created_lead(client, response)
+        assert lead["score"] == 83
+        assert lead["category"] == "Hot"
+        assert [factor["max_points"] for factor in lead["score_factors"]] == [20, 10, 20, 20, 30]
+        assert lead["score_factors"][1]["points"] == 10
+
+
 def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> None:
     scenarios = [
         ("empty", {}, 0, "Disqualified", [0, 0, 0, 0, 0]),
@@ -519,7 +551,7 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
                 "requirement_clarity",
                 "valid_contact",
                 "budget_fit",
-                "timeline",
+                "timeline_urgency",
                 "purchase_intent",
             ]
             assert [factor["points"] for factor in lead["score_factors"]] == expected_points
