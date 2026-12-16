@@ -64,7 +64,7 @@ if (leadForm) {
                 throw new Error(errorMessage);
             }
 
-            const isDuplicate = Boolean(result.data?.is_duplicate);
+            const isDuplicate = typeof result.message === 'string' && result.message.toLowerCase().includes('already have an enquiry');
             if (messageElement) {
                 messageElement.textContent = isDuplicate
                     ? 'We already have an enquiry with these contact details. Our team will review it and get in touch with you.'
