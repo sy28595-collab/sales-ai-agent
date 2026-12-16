@@ -43,3 +43,69 @@ body.dark .nav-toggle span{background:#f5f5f4}
 }
 @media(max-width:420px){.site-header .navbar{padding:9px 14px}.site-header .logo{font-size:19px;gap:9px}.logo-mark{transform:scale(.9);transform-origin:left center}}
 @media(prefers-reduced-motion:reduce){.site-header *, .nav-toggle span{transition:none!important}}
+
+
+/* Keep desktop navigation inline while grouping the two mobile controls. */
+.nav-controls { display: contents; }
+.site-header .logo { order: 0; }
+.site-header .nav-links { order: 1; }
+#theme-toggle { order: 2; flex-shrink: 0; }
+
+/* Mobile header: centered brand, hamburger left, theme switch right. */
+@media (max-width: 850px) {
+    .site-header .navbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        justify-items: stretch;
+        align-items: center;
+        row-gap: 10px;
+        padding: 10px 18px 12px;
+    }
+
+    .site-header .logo {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: center;
+        order: 0;
+    }
+
+    .site-header .nav-controls {
+        grid-column: 1;
+        grid-row: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 42px;
+    }
+
+    .site-header .nav-toggle {
+        display: flex;
+        justify-self: start;
+        order: 0;
+    }
+
+    .site-header #theme-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        justify-self: end;
+        order: 1;
+        width: 44px;
+        height: 42px;
+        margin-left: auto;
+    }
+
+    .site-header .nav-links {
+        grid-column: 1;
+        grid-row: 3;
+        order: 2;
+        top: calc(100% + 6px);
+    }
+}
+
+@media (max-width: 420px) {
+    .site-header .navbar { padding: 9px 14px 11px; }
+    .site-header .nav-controls { min-height: 40px; }
+}
