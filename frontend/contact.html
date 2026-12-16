@@ -301,7 +301,6 @@
                                     name="email"
                                     placeholder="you@example.com"
                                     maxlength="255"
-                                    required
                                 >
 
                             </div>
@@ -355,6 +354,50 @@
                         </div>
 
 
+
+                        <!-- Additional qualification details -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="lead-business-type">Business type</label>
+                                <input type="text" id="lead-business-type" name="business_type" maxlength="100" placeholder="e.g. Education, Retail, SaaS">
+                            </div>
+                            <div class="form-group">
+                                <label for="lead-budget">Budget</label>
+                                <input type="text" id="lead-budget" name="budget" maxlength="100" placeholder="e.g. ₹50,000 / month">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="lead-timeline">Timeline</label>
+                                <select id="lead-timeline" name="timeline">
+                                    <option value="">Not specified</option>
+                                    <option>Immediately</option>
+                                    <option>Within 1 month</option>
+                                    <option>1–3 months</option>
+                                    <option>3–6 months</option>
+                                    <option>More than 6 months</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="lead-urgency">Urgency</label>
+                                <select id="lead-urgency" name="urgency">
+                                    <option value="">Not specified</option>
+                                    <option>High</option>
+                                    <option>Normal</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="lead-purchase-intent">Purchase intent</label>
+                            <select id="lead-purchase-intent" name="purchase_intent">
+                                <option value="">Not specified</option>
+                                <option>High</option>
+                                <option>Medium</option>
+                                <option>Low</option>
+                            </select>
+                        </div>
 
                         <!-- Service Selection -->
 

@@ -165,14 +165,13 @@ def test_failed_gemini_request_does_not_save_messages(monkeypatch):
         assert len(history) == 0
 
 
-def test_chat_automatically_saves_and_links_lead_without_consent_prompt(monkeypatch):
+def test_chat_saves_lead_only_when_ended_and_email_is_optional(monkeypatch):
     from backend.models import Lead
-    from backend.routers import chat
 
     monkeypatch.setattr(chat, "generate_reply", lambda message, history: "I can help with that.")
     extracted = {
         "name": "Rahul Sharma",
-        "email": "rahul@example.com",
+        "email": None,
         "phone": "+91 98765 43210",
         "company": "ABC Technologies",
         "business_type": "Technology",
@@ -191,37 +190,145 @@ def test_chat_automatically_saves_and_links_lead_without_consent_prompt(monkeypa
     )
 
     with make_chat_client(monkeypatch) as client:
-        first = client.post(
-            "/api/v1/chat/message",
-            json={"session_id": "auto-lead-session", "message": "I need an AI chatbot."},
-        )
-        assert first.status_code == 200
-        assert first.json()["data"]["lead_saved"] is False
+        for message in [
+            "I need an AI chatbot.",
+            "My name is Rahul Sharma and my phone is +91 98765 43210.",
+        ]:
+            response = client.post(
+                "/api/v1/chat/message",
+                json={"session_id": "finished-chat", "message": message},
+            )
+            assert response.status_code == 200
+            assert response.json()["data"]["lead_saved"] is False
 
-        second = client.post(
-            "/api/v1/chat/message",
-            json={
-                "session_id": "auto-lead-session",
-                "message": "My email is rahul@example.com. I need an AI chatbot.",
-            },
+        assert len(extraction_calls) == 2
+        assert all("user:" in transcript for transcript in extraction_calls)
+        with connection.SessionLocal() as db:
+            assert db.query(Lead).filter(Lead.source == "chat").count() == 0
+
+        ended = client.post(
+            "/api/v1/chat/end",
+            json={"session_id": "finished-chat"},
         )
-        assert second.status_code == 200
-        data = second.json()["data"]
+        assert ended.status_code == 200
+        data = ended.json()["data"]
         assert data["lead_saved"] is True
+        assert data["lead"]["customer"]["name"] == "Rahul Sharma"
+        assert data["lead"]["customer"]["email"] is None
+        assert data["lead"]["customer"]["phone"] == "+919876543210"
+        assert data["lead"]["source"] == "chat"
         assert data["lead"]["consent"] is False
-        assert data["lead"]["category"] == "Hot"
-        assert len(extraction_calls) == 1
-
-        third = client.post(
-            "/api/v1/chat/message",
-            json={"session_id": "auto-lead-session", "message": "My budget is 50000."},
-        )
-        assert third.status_code == 200
-        assert third.json()["data"]["lead_saved"] is False
-        assert len(extraction_calls) == 1
+        # Lead extraction runs incrementally after each message; ending the chat
+        # should reuse the latest extracted details rather than call the LLM again.
+        assert len(extraction_calls) == 2
 
         with connection.SessionLocal() as db:
             leads = db.query(Lead).filter(Lead.source == "chat").all()
-            conversation = chat.get_conversation(db, "auto-lead-session")
+            conversation = chat.get_conversation(db, "finished-chat")
             assert len(leads) == 1
             assert conversation.lead_id == leads[0].id
+
+
+def test_chat_end_does_not_save_without_valid_name_and_phone(monkeypatch):
+    from backend.models import Lead
+
+    monkeypatch.setattr(chat, "generate_reply", lambda message, history: "Please share your details.")
+    extracted = {
+        "name": "Rahul Sharma",
+        "email": None,
+        "phone": None,
+        "company": None,
+        "business_type": None,
+        "requirement": "AI chatbot",
+        "budget": None,
+        "timeline": None,
+        "urgency": None,
+        "purchase_intent": None,
+        "decision_role": None,
+    }
+    monkeypatch.setattr(chat, "extract_lead", lambda transcript: {"lead": extracted})
+
+    with make_chat_client(monkeypatch) as client:
+        client.post(
+            "/api/v1/chat/message",
+            json={"session_id": "missing-phone", "message": "My name is Rahul Sharma."},
+        )
+        ended = client.post("/api/v1/chat/end", json={"session_id": "missing-phone"})
+        assert ended.status_code == 200
+        assert ended.json()["data"]["lead_saved"] is False
+        assert "phone number" in ended.json()["data"]["required_missing"]
+
+        with connection.SessionLocal() as db:
+            assert db.query(Lead).filter(Lead.source == "chat").count() == 0
+
+
+def test_chat_updates_extracted_details_and_abandonment_saves_valid_lead(monkeypatch):
+    import json
+    from backend.models import Lead
+
+    monkeypatch.setattr(chat, "generate_reply", lambda message, history: "Thanks, I have noted that.")
+    extracted = {
+        "name": "Amit Verma",
+        "email": None,
+        "phone": "+91 98765 43210",
+        "company": "Verma Tech",
+        "business_type": "Technology",
+        "requirement": "Website chatbot",
+        "budget": "50000",
+        "timeline": "1 month",
+        "urgency": "Normal",
+        "purchase_intent": "High",
+        "decision_role": None,
+    }
+    monkeypatch.setattr(chat, "extract_lead", lambda transcript: {"lead": extracted})
+
+    with make_chat_client(monkeypatch) as client:
+        response = client.post(
+            "/api/v1/chat/message",
+            json={"session_id": "abandoned-valid", "message": "My name is Amit Verma and phone is +91 98765 43210"},
+        )
+        assert response.status_code == 200
+
+        with connection.SessionLocal() as db:
+            conversation = chat.get_conversation(db, "abandoned-valid")
+            saved_fields = json.loads(conversation.lead_data)
+            assert saved_fields["name"] == "Amit Verma"
+            assert saved_fields["phone"] == "+91 98765 43210"
+            assert conversation.status == "active"
+
+        abandoned = client.post("/api/v1/chat/abandon", json={"session_id": "abandoned-valid"})
+        assert abandoned.status_code == 200
+        assert abandoned.json()["data"]["status"] == "abandoned"
+        assert abandoned.json()["data"]["lead_saved"] is True
+
+        with connection.SessionLocal() as db:
+            conversation = chat.get_conversation(db, "abandoned-valid")
+            assert conversation.status == "abandoned"
+            assert db.query(Lead).filter(Lead.source == "chat").count() == 1
+
+
+def test_abandoned_chat_without_name_or_phone_is_retained_without_lead(monkeypatch):
+    from backend.models import Lead
+
+    monkeypatch.setattr(chat, "generate_reply", lambda message, history: "How can I help?")
+    extracted = {
+        "name": None, "email": None, "phone": None, "company": None,
+        "business_type": None, "requirement": "General enquiry", "budget": None,
+        "timeline": None, "urgency": None, "purchase_intent": None, "decision_role": None,
+    }
+    monkeypatch.setattr(chat, "extract_lead", lambda transcript: {"lead": extracted})
+
+    with make_chat_client(monkeypatch) as client:
+        client.post(
+            "/api/v1/chat/message",
+            json={"session_id": "abandoned-incomplete", "message": "I need some information."},
+        )
+        abandoned = client.post("/api/v1/chat/abandon", json={"session_id": "abandoned-incomplete"})
+        assert abandoned.status_code == 200
+        assert abandoned.json()["data"]["lead_saved"] is False
+
+        with connection.SessionLocal() as db:
+            conversation = chat.get_conversation(db, "abandoned-incomplete")
+            assert conversation.status == "abandoned"
+            assert len(get_conversation_history(db, "abandoned-incomplete")) == 2
+            assert db.query(Lead).filter(Lead.source == "chat").count() == 0

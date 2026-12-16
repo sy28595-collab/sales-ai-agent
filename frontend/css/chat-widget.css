@@ -19,3 +19,7 @@
 body.dark .chat-window{background:#1e293b;border-color:#334155}body.dark .chat-messages,body.dark .chat-status{background:#0f172a}
 body.dark .assistant-message{background:#1e293b;color:#e2e8f0;border-color:#334155}body.dark .chat-input-area{border-color:#334155}body.dark .chat-input-area input{background:#0f172a;color:#fff;border-color:#475569}
 @media(max-width:480px){.chat-toggle{right:16px;bottom:16px}.chat-window{right:12px;bottom:88px;width:calc(100vw - 24px);height:calc(100dvh - 105px)}}
+
+.chat-finish{margin:0 12px 10px;padding:10px 14px;border:1px solid #2563eb;border-radius:10px;background:#eff6ff;color:#1d4ed8;font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+.chat-finish:hover{background:#dbeafe}.chat-finish:disabled{opacity:.6;cursor:wait}
+body.dark .chat-finish{background:#172554;color:#bfdbfe;border-color:#1d4ed8}

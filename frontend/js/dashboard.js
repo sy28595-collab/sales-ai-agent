@@ -984,7 +984,7 @@
     // Uses the same public POST /leads endpoint as the website form and the
     // chatbot, so the backend creates, de-duplicates and scores the lead.
     const LEAD_FORM_FIELDS = ["name", "email", "phone", "company", "business_type", "service_requirement",
-        "budget", "timeline", "urgency", "purchase_intent", "decision_role", "message"];
+        "budget", "timeline", "urgency", "purchase_intent", "message"];
     // Mirrors the contact checks in backend/services/lead_scoring.py.
     const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
     const PHONE_PATTERN = /^\+?[\d\s().-]+$/;
