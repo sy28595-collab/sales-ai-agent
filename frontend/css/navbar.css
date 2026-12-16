@@ -1,189 +1,45 @@
-/* =========================================
-   SALES AI AGENT - COMMON PREMIUM NAVBAR
-========================================= */
-
-.site-header {
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    width: 100%;
-    background: rgba(4, 17, 48, 0.97);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(16px);
+/* SalesAI Agent shared navigation */
+.site-header{position:sticky;top:0;z-index:1000;width:100%;background:rgba(255,250,245,.88);border-bottom:1px solid rgba(124,45,18,.10);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+.site-header .navbar{position:relative;min-height:74px;max-width:1600px;margin:auto;padding:10px clamp(20px,5vw,76px);display:flex;align-items:center;justify-content:space-between;gap:25px;background:transparent}
+.site-header .logo{display:flex;align-items:center;gap:12px;color:#1c1917;font-size:23px;font-weight:750;text-decoration:none;white-space:nowrap}
+.logo-mark{display:flex;align-items:flex-end;gap:4px;height:31px}
+.logo-mark i{display:block;width:9px;border-radius:4px;background:linear-gradient(180deg,#fd8459,#ec4899);box-shadow:0 0 12px rgba(236,72,153,.3)}
+.logo-mark i:nth-child(1){height:15px}.logo-mark i:nth-child(2){height:23px}.logo-mark i:nth-child(3){height:31px}
+.site-header .nav-links{display:flex;align-items:center;justify-content:center;gap:clamp(16px,2.3vw,36px);list-style:none;margin:0;padding:0}
+.site-header .nav-links a{position:relative;color:#57534e;font-size:15px;font-weight:550;text-decoration:none;padding:12px 0;transition:color .25s ease}
+.site-header .nav-links a:not(.btn-nav)::after{content:"";position:absolute;left:0;bottom:3px;width:0;height:2px;background:linear-gradient(100deg,#f97316,#ec4899);border-radius:5px;transition:width .25s ease}
+.site-header .nav-links a:hover,.site-header .nav-links a.active{color:#1c1917}
+.site-header .nav-links a:hover::after,.site-header .nav-links a.active::after{width:100%}
+.site-header .nav-links a.btn-nav{display:inline-flex;align-items:center;gap:10px;padding:13px 22px;border-radius:13px;color:#fff;font-weight:650;background:linear-gradient(110deg,#f97316,#ec4899);box-shadow:0 8px 22px rgba(236,72,153,.2);transition:transform .25s ease,box-shadow .25s ease}
+.site-header .nav-links a.btn-nav:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(236,72,153,.3)}
+#theme-toggle{width:45px;height:42px;border:1px solid rgba(124,45,18,.18);border-radius:12px;background:rgba(255,255,255,.65);color:#1c1917;font-size:19px;cursor:pointer;transition:background .25s ease,transform .25s ease}
+#theme-toggle:hover{background:#fff;transform:rotate(7deg)}
+.nav-toggle{display:none;width:44px;height:42px;padding:10px;border:1px solid rgba(124,45,18,.18);border-radius:12px;background:rgba(255,255,255,.7);cursor:pointer;align-items:center;justify-content:center;flex-direction:column;gap:5px}
+.nav-toggle span{display:block;width:20px;height:2px;border-radius:2px;background:#292524;transition:transform .25s ease,opacity .2s ease}
+.nav-toggle[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.nav-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+.nav-toggle[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+body.dark .site-header{background:rgba(22,11,20,.9);border-bottom-color:rgba(255,255,255,.08)}
+body.dark .site-header .logo{color:#f5f5f4}
+body.dark .site-header .nav-links a{color:#d6d3d1}
+body.dark .site-header .nav-links a:hover,body.dark .site-header .nav-links a.active{color:#fff}
+body.dark #theme-toggle,body.dark .nav-toggle{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#f5f5f4}
+body.dark .nav-toggle span{background:#f5f5f4}
+@media(max-width:850px){
+ .site-header .navbar{min-height:68px;padding:10px 20px;justify-content:space-between;gap:12px}
+ .site-header .logo{font-size:21px}
+ .nav-toggle{display:flex;flex-shrink:0}
+ .site-header .nav-links{position:absolute;top:calc(100% + 8px);left:16px;right:16px;z-index:1001;display:flex;flex-direction:column;align-items:stretch;gap:4px;width:auto;padding:10px;border:1px solid rgba(124,45,18,.12);border-radius:18px;background:rgba(255,250,245,.98);box-shadow:0 20px 45px rgba(67,20,7,.16);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-10px);transition:opacity .22s ease,transform .22s ease,visibility .22s ease}
+ .site-header .nav-links.is-open{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
+ .site-header .nav-links li{width:100%}
+ .site-header .nav-links a{display:flex;align-items:center;width:100%;padding:12px 14px;font-size:15px;border-radius:10px}
+ .site-header .nav-links a:not(.btn-nav)::after{display:none}
+ .site-header .nav-links a:hover,.site-header .nav-links a.active{background:rgba(249,115,22,.09)}
+ .site-header .nav-links a.btn-nav{justify-content:center;margin-top:4px;padding:12px 16px}
+ .site-header .nav-links li:has(> #theme-toggle){display:flex;justify-content:flex-end;padding:6px 8px 2px}
+ #theme-toggle{width:42px;height:40px}
+ body.dark .site-header .nav-links{background:rgba(35,19,33,.98);border-color:rgba(255,255,255,.1);box-shadow:0 20px 45px rgba(0,0,0,.35)}
+ body.dark .site-header .nav-links a:hover,body.dark .site-header .nav-links a.active{background:rgba(249,115,22,.14)}
 }
-
-.site-header .navbar {
-    min-height: 74px;
-    max-width: 1600px;
-    margin: auto;
-    padding: 10px clamp(20px, 5vw, 76px);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 25px;
-    background: transparent;
-}
-
-/* LOGO */
-
-.site-header .logo {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: #fff;
-    font-size: 23px;
-    font-weight: 750;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.logo-mark {
-    display: flex;
-    align-items: flex-end;
-    gap: 4px;
-    height: 31px;
-}
-
-.logo-mark i {
-    display: block;
-    width: 9px;
-    border-radius: 4px;
-    background: linear-gradient(180deg, #39d7ff, #0871ff);
-    box-shadow: 0 0 12px rgba(0, 139, 255, 0.35);
-}
-
-.logo-mark i:nth-child(1) {
-    height: 15px;
-}
-
-.logo-mark i:nth-child(2) {
-    height: 23px;
-}
-
-.logo-mark i:nth-child(3) {
-    height: 31px;
-}
-
-/* NAV LINKS */
-
-.site-header .nav-links {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(18px, 2.8vw, 42px);
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.site-header .nav-links a {
-    position: relative;
-    color: #dce8ff;
-    font-size: 15px;
-    font-weight: 550;
-    text-decoration: none;
-    padding: 12px 0;
-    transition: color 0.3s ease;
-}
-
-.site-header .nav-links a:not(.btn-nav)::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: 3px;
-    width: 0;
-    height: 2px;
-    background: #35caff;
-    border-radius: 5px;
-    transition: width 0.3s ease;
-}
-
-.site-header .nav-links a:hover,
-.site-header .nav-links a.active {
-    color: #fff;
-}
-
-.site-header .nav-links a:hover::after,
-.site-header .nav-links a.active::after {
-    width: 100%;
-}
-
-/* GET A QUOTE BUTTON */
-
-.site-header .nav-links a.btn-nav {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 13px 22px;
-    border-radius: 13px;
-    color: #fff;
-    font-weight: 650;
-    background: linear-gradient(110deg, #0874ff, #167fff);
-    box-shadow: 0 5px 20px rgba(0, 110, 255, 0.2);
-    transition: all 0.3s ease;
-}
-
-.site-header .nav-links a.btn-nav:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 9px 28px rgba(0, 126, 255, 0.4);
-}
-
-/* THEME BUTTON */
-
-#theme-toggle {
-    width: 45px;
-    height: 42px;
-    border: 1px solid rgba(255,255,255,0.3);
-    border-radius: 12px;
-    background: rgba(255,255,255,0.04);
-    color: white;
-    font-size: 19px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-#theme-toggle:hover {
-    background: rgba(255,255,255,0.13);
-    transform: rotate(8deg);
-}
-
-/* RESPONSIVE */
-
-@media (max-width: 850px) {
-    .site-header nav.navbar { /* "nav" so the contact page gets the same spacing */
-        flex-wrap: wrap;
-        justify-content: center;
-        padding: 13px 18px;
-    }
-
-    .site-header .nav-links {
-        width: 100%;
-        gap: 20px;
-        flex-wrap: wrap;
-    }
-
-    /* Keep the sun/moon button in the top right corner, beside the logo */
-    .site-header .nav-links li:has(> #theme-toggle) {
-        position: absolute;
-        top: 10px;
-        right: 18px;
-    }
-}
-
-@media (max-width: 520px) {
-    .site-header .logo {
-        font-size: 20px;
-    }
-
-    .site-header .nav-links {
-        gap: 15px;
-    }
-
-    .site-header .nav-links a {
-        font-size: 13px;
-    }
-
-    .site-header .nav-links a.btn-nav {
-        padding: 10px 13px;
-    }
-}
+@media(max-width:420px){.site-header .navbar{padding:9px 14px}.site-header .logo{font-size:19px;gap:9px}.logo-mark{transform:scale(.9);transform-origin:left center}}
+@media(prefers-reduced-motion:reduce){.site-header *, .nav-toggle span{transition:none!important}}

@@ -3,45 +3,112 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#071a3b">
-    <title>About Us - SalesAI Agent</title>
+    <meta name="theme-color" content="#fffaf5">
+    <title>About SalesAI Agent | AI Lead Generation &amp; CRM</title>
+    <meta name="description" content="Learn how SalesAI Agent helps businesses capture, understand, qualify and manage potential customers with AI-powered lead generation.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/navbar.css">
+    <link rel="stylesheet" href="css/about.css">
     <link rel="stylesheet" href="css/site-theme.css">
 </head>
-<body>
-        <header class="site-header">
-        <nav class="navbar" aria-label="Main navigation">
-            <a class="logo" href="index.html">
-                <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span>SalesAI Agent</span>
-            </a>
-            <ul class="nav-links">
-                <li><a href="index.html">Home</a></li>
-                <li><a href="about.html" class="active" aria-current="page">About Us</a></li>
-                <li><a href="services.html">Services</a></li>
-                <li><a href="contact.html" class="btn-nav">Get a Quote <span aria-hidden="true">↗</span></a></li>
-                <li><button id="theme-toggle" type="button" aria-label="Toggle dark mode">🌙</button></li>
-            </ul>
-        </nav>
-    </header>
+<body class="about-page">
+<header class="site-header">
+    <nav class="navbar" aria-label="Main navigation">
+        <a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>SalesAI Agent</span></a>
+        <button class="nav-toggle" type="button" aria-label="Open navigation menu" aria-controls="primary-navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+        <ul class="nav-links" id="primary-navigation">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="about.html" class="active" aria-current="page">About Us</a></li>
+            <li><a href="services.html">Services</a></li>
 
-    <div class="container">
-        <div class="form-box">
-            <h1>About Us</h1>
-            <p style="margin-top:15px;">SalesAI Agent is a lead-capture prototype with a backend scoring and qualification workflow.</p>
-            <p style="margin-top:10px;">The current build captures enquiries and scores the submitted requirement, contact, budget, timeline and purchase-intent fields. AI chat, a CRM dashboard and email / WhatsApp follow-up are planned, not implemented.</p>
-            <h3 style="margin-top:20px;">Our Mission</h3>
-            <p style="margin-top:10px;">To help sales teams prioritize enquiries with transparent lead qualification.</p>
-            <h3 style="margin-top:20px;">Team - Project 01</h3>
-            <p style="margin-top:10px;">Saksham (Frontend) • Sandeep (Backend) • Team SalesAI</p>
+            <li><a href="contact.html" class="btn-nav">Get a Quote <span aria-hidden="true">↗</span></a></li>
+            <li><button id="theme-toggle" type="button" aria-label="Toggle dark mode">🌙</button></li>
+        </ul>
+    </nav>
+</header>
+<main class="about-main">
+    <section class="about-hero">
+        <div class="about-hero-glow" aria-hidden="true"></div>
+        <div class="about-shell about-hero-grid">
+            <div class="about-hero-copy">
+                <span class="about-eyebrow"><span></span> ABOUT SALESAI AGENT</span>
+                <h1>Turn every enquiry into a <em>smarter opportunity.</em></h1>
+                <p>One connected workspace to capture customer interest, understand requirements and help sales teams focus on the leads that matter.</p>
+                <div class="about-hero-actions"><a class="about-primary" href="contact.html">Talk to our team <span>↗</span></a><a class="about-secondary" href="#how-it-works">Explore the workflow</a></div>
+            </div>
+            <div class="about-visual" aria-label="Illustration of lead information flowing into an AI qualification and CRM workspace">
+                <div class="visual-orbit visual-orbit-one"></div><div class="visual-orbit visual-orbit-two"></div>
+                <div class="visual-node node-visitor"><span class="node-icon">↗</span><small>WEBSITE</small><strong>Visitor</strong></div>
+                <div class="visual-node node-ai"><span class="node-icon">✦</span><small>INTELLIGENCE</small><strong>AI Qualification</strong></div>
+                <div class="visual-node node-crm"><span class="node-icon">▦</span><small>WORKSPACE</small><strong>CRM Dashboard</strong></div>
+                <div class="visual-flow flow-one"></div><div class="visual-flow flow-two"></div>
+                <div class="visual-center"><span>AI</span><small>LEAD ENGINE</small></div>
+            </div>
         </div>
-    </div>
+    </section>
 
-    <footer><p>© 2026 SalesAI Agent | Project 01 - AI Lead Generation</p></footer>
-    <script src="js/main.js"></script>
+    <section class="about-section about-who" id="who-we-are">
+        <div class="about-shell about-two-col">
+            <div><span class="about-kicker">01 / WHO WE ARE</span><h2>Built around the <em>lead journey.</em></h2></div>
+            <div class="about-prose"><p>SalesAI Agent is an AI-powered lead generation and management solution designed to help businesses capture, understand, qualify and manage potential customers through an integrated platform.</p><p>It brings website enquiries, AI-assisted conversations, lead qualification and CRM visibility into one connected workflow—so teams can move from first interaction to informed follow-up with greater clarity.</p></div>
+        </div>
+    </section>
+
+    <section class="about-section about-mission">
+        <div class="about-shell about-mission-card">
+            <div class="mission-icon" aria-hidden="true">✦</div>
+            <div><span class="about-kicker">02 / OUR MISSION</span><h2>Make lead generation feel <em>effortless.</em></h2><p>Our mission is to simplify the lead generation process by combining AI-powered conversations, automated lead capture and intelligent lead qualification, helping businesses manage enquiries more efficiently.</p></div>
+        </div>
+    </section>
+
+    <section class="about-section about-capabilities" id="what-we-do">
+        <div class="about-shell">
+            <div class="about-section-heading"><span class="about-kicker">03 / WHAT WE DO</span><h2>Three capabilities. <em>One connected flow.</em></h2><p>Purpose-built tools that support the most important stages of your lead pipeline.</p></div>
+            <div class="capability-grid">
+                <article class="capability-card"><span class="capability-icon icon-capture">↧</span><span class="capability-number">01</span><h3>Lead Capture</h3><p>Collect website enquiries and automatically store customer information in the CRM, keeping incoming opportunities organized in one place.</p><span class="capability-status">ENQUIRY INTAKE</span></article>
+                <article class="capability-card"><span class="capability-icon icon-chat">✧</span><span class="capability-number">02</span><h3>AI Chat Assistant</h3><p>Interact with website visitors, answer company and service-related questions, understand requirements and extract potential leads from conversations.</p><span class="capability-status">AI-ASSISTED CONVERSATION</span></article>
+                <article class="capability-card"><span class="capability-icon icon-score">⌁</span><span class="capability-number">03</span><h3>Lead Scoring</h3><p>Evaluate leads using five factors and organize them into actionable categories, helping sales teams prioritize attention.</p><span class="capability-status">INTELLIGENT PRIORITIZATION</span></article>
+            </div>
+            <div class="score-strip"><span class="score-strip-label">LEAD CATEGORIES</span><span class="score-pill hot">● Hot</span><span class="score-pill warm">● Warm</span><span class="score-pill nurture">● Nurture</span><span class="score-pill disqualified">● Disqualified</span></div>
+        </div>
+    </section>
+
+    <section class="about-section about-workflow" id="how-it-works">
+        <div class="about-shell">
+            <div class="about-section-heading"><span class="about-kicker">04 / HOW THE PLATFORM WORKS</span><h2>From first visit to <em>sales-ready insight.</em></h2><p>A clear journey that keeps customer information moving through the platform.</p></div>
+            <div class="workflow-track">
+                <div class="workflow-step"><span>01</span><b>Website Visitor</b><small>Arrives with an enquiry</small></div><i aria-hidden="true">→</i>
+                <div class="workflow-step"><span>02</span><b>AI Chat / Enquiry Form</b><small>Starts the interaction</small></div><i aria-hidden="true">→</i>
+                <div class="workflow-step"><span>03</span><b>Information Collection</b><small>Captures requirements</small></div><i aria-hidden="true">→</i>
+                <div class="workflow-step"><span>04</span><b>AI Lead Qualification</b><small>Scores and categorizes</small></div><i aria-hidden="true">→</i>
+                <div class="workflow-step"><span>05</span><b>CRM Dashboard</b><small>Organizes lead records</small></div><i aria-hidden="true">→</i>
+                <div class="workflow-step"><span>06</span><b>Sales Team</b><small>Reviews next actions</small></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="about-section about-benefits">
+        <div class="about-shell about-benefit-layout">
+            <div class="about-section-heading"><span class="about-kicker">05 / WHY SALESAI AGENT</span><h2>More clarity. <em>Less manual work.</em></h2><p>Give your team a structured view of every incoming opportunity.</p></div>
+            <div class="benefit-list">
+                <div><span>✦</span><p><b>AI-powered customer interaction</b><small>Support visitor conversations with a helpful AI assistant.</small></p></div>
+                <div><span>↧</span><p><b>Automated lead capture</b><small>Bring website enquiries into a centralized record.</small></p></div>
+                <div><span>⌁</span><p><b>Intelligent lead scoring</b><small>Understand lead priority through consistent qualification factors.</small></p></div>
+                <div><span>▦</span><p><b>Centralized CRM dashboard</b><small>Review and manage lead information from one workspace.</small></p></div>
+                <div><span>☷</span><p><b>Better lead organization</b><small>Keep categories, statuses and ownership easier to track.</small></p></div>
+                <div><span>⏱</span><p><b>Reduced manual work</b><small>Spend less time sorting enquiries and more time with prospects.</small></p></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="about-section about-vision">
+        <div class="about-shell vision-card"><span class="about-kicker">06 / OUR VISION</span><h2>Make intelligent growth <em>accessible to every business.</em></h2><p>To make AI-powered lead generation and customer management accessible, efficient and scalable for businesses.</p><a href="contact.html" class="about-primary">Build a smarter lead journey <span>↗</span></a></div>
+    </section>
+</main>
+<footer class="about-footer"><div class="about-shell"><span>© 2026 SalesAI Agent. All rights reserved.</span><span>Capture. Understand. Qualify.</span></div></footer>
+<script src="js/main.js"></script>
 </body>
 </html>
