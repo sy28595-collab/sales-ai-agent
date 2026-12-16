@@ -29,8 +29,6 @@ _EMAIL_PATTERN = re.compile(
     r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
     r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+\Z"
 )
-_PHONE_PATTERN = re.compile(r"\+?[\d\s().-]+\Z")
-
 
 @dataclass(frozen=True)
 class FactorResult:
@@ -251,7 +249,7 @@ def calculate_score(lead: Lead) -> ScoreResult:
         for key, value in (
             ("requirement_clarity", lead.service_requirement),
             ("budget_fit", lead.budget),
-            ("timeline_urgency", lead.timeline or lead.urgency),
+            ("timeline", lead.timeline or lead.urgency),
             ("purchase_intent", lead.purchase_intent),
         )
         if not _present(value)
