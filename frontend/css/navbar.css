@@ -109,3 +109,35 @@ body.dark .nav-toggle span{background:#f5f5f4}
     .site-header .navbar { padding: 9px 14px 11px; }
     .site-header .nav-controls { min-height: 40px; }
 }
+
+
+/* Desktop: logo stays left; navigation sits immediately left of theme toggle. */
+@media (min-width: 851px) {
+    .site-header .navbar {
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) auto auto;
+        align-items: center;
+        justify-content: initial;
+        column-gap: 25px;
+    }
+
+    .site-header .logo {
+        grid-column: 1;
+        justify-self: start;
+    }
+
+    .site-header .nav-links {
+        grid-column: 2;
+        justify-self: end;
+        margin-left: auto;
+    }
+
+    .site-header .nav-toggle {
+        display: none !important;
+    }
+
+    .site-header #theme-toggle {
+        grid-column: 3;
+        justify-self: end;
+    }
+}
