@@ -594,7 +594,6 @@ def test_score_threshold_qualifies_on_update(monkeypatch) -> None:
                 "consent": True,
                 "service_requirement": "CRM integration",
                 "budget": "$8k",
-                "timeline": "This quarter",
             },
         )
         lead = created_lead(client, response)
