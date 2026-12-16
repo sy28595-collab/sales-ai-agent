@@ -9,6 +9,7 @@
     const status = document.getElementById('chat-status');
     const send = document.getElementById('chat-send');
     if (!toggle || !panel || !form || !input || !messages || !status || !send) return;
+
     const finish = document.createElement('button');
     finish.type = 'button';
     finish.className = 'chat-finish';
@@ -24,6 +25,8 @@
             : `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
         sessionStorage.setItem(sessionStorageKey, sessionId);
     }
+    let hasConversation = false;
+    let idleTimer;
 
     function addMessage(text, role) {
         const bubble = document.createElement('div');
@@ -42,8 +45,39 @@
     toggle.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
     close?.addEventListener('click', () => setOpen(false));
 
+    function resetIdleTimer() {
+        clearTimeout(idleTimer);
+        if (!hasConversation || input.disabled) return;
+        idleTimer = setTimeout(() => {
+            fetch(`${apiBase}/chat/abandon`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: sessionId }),
+                keepalive: true
+            }).catch(() => {});
+        }, 5 * 60 * 1000);
+    }
+
+    function sendAbandonSignal() {
+        if (!hasConversation || input.disabled) return;
+        const body = JSON.stringify({ session_id: sessionId });
+        const blob = new Blob([body], { type: 'application/json' });
+        if (navigator.sendBeacon) {
+            navigator.sendBeacon(`${apiBase}/chat/abandon`, blob);
+        } else {
+            fetch(`${apiBase}/chat/abandon`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body,
+                keepalive: true
+            }).catch(() => {});
+        }
+    }
+    window.addEventListener('pagehide', sendAbandonSignal);
+
     finish.addEventListener('click', async () => {
         if (finish.disabled) return;
+        clearTimeout(idleTimer);
         finish.disabled = true;
         send.disabled = true;
         status.textContent = 'Saving your enquiry...';
@@ -54,9 +88,7 @@
                 body: JSON.stringify({ session_id: sessionId })
             });
             const payload = await response.json().catch(() => ({}));
-            if (!response.ok || !payload.success) {
-                throw new Error(payload.message || payload.detail || 'Unable to finish this chat.');
-            }
+            if (!response.ok || !payload.success) throw new Error(payload.message || payload.detail || 'Unable to finish this chat.');
             const data = payload.data || {};
             if (data.lead_saved) {
                 status.textContent = `Enquiry saved to CRM • ${data.lead?.category || 'Lead'} lead • Score: ${data.lead?.score ?? 'Pending'}/100`;
@@ -64,15 +96,16 @@
                 finish.textContent = 'Enquiry saved';
             } else {
                 const missing = (data.required_missing || []).join(' and ');
-                status.textContent = data.message || payload.message ||
-                    (missing ? `Please share a valid ${missing} before finishing.` : 'Please share your name and a valid phone number, then finish the chat again.');
+                status.textContent = payload.message || (missing ? `Please share a valid ${missing} before finishing.` : 'Conversation retained; no CRM lead was created.');
                 finish.disabled = false;
                 send.disabled = false;
+                resetIdleTimer();
             }
         } catch (error) {
             status.textContent = error.message || 'Unable to save this enquiry. Please try again.';
             finish.disabled = false;
             send.disabled = false;
+            resetIdleTimer();
         }
     });
 
@@ -91,13 +124,13 @@
                 body: JSON.stringify({ session_id: sessionId, message })
             });
             const payload = await response.json().catch(() => ({}));
-            if (!response.ok || !payload.success) {
-                throw new Error(payload.message || payload.detail || 'The assistant is temporarily unavailable.');
-            }
+            if (!response.ok || !payload.success) throw new Error(payload.message || payload.detail || 'The assistant is temporarily unavailable.');
             const data = payload.data || {};
             if (!data.reply) throw new Error('The assistant returned an empty response.');
             addMessage(data.reply, 'assistant');
+            hasConversation = true;
             status.textContent = '';
+            resetIdleTimer();
         } catch (error) {
             status.textContent = error.message || 'Unable to connect. Please try again.';
         } finally {
