@@ -173,3 +173,24 @@ body.dark .workflow-step{
 }
 @media(max-width:900px){.workflow-track{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}}
 @media(max-width:640px){.workflow-track{grid-template-columns:1fr;gap:12px}.workflow-step{min-height:124px;padding:19px 20px}.workflow-step::after{font-size:82px}}
+
+/* Robot interaction refinements */
+.visual-orbit-three{display:none!important}
+.node-crm{left:0;right:auto;bottom:2px}
+.robot-stage{user-select:none;touch-action:manipulation}
+.robot-arm{cursor:pointer;transition:filter .25s}
+.robot-arm.is-arm-hover{filter:drop-shadow(0 0 9px rgba(249,115,22,.55))}
+.robot-arm-left.is-arm-hover{animation:robot-left-wave .55s ease-in-out 2}
+.robot-arm-right.is-arm-hover{animation:robot-right-wave .55s ease-in-out 2}
+@keyframes robot-left-wave{0%,100%{rotate:8deg}35%,70%{rotate:43deg}}
+@keyframes robot-right-wave{0%,100%{rotate:-8deg}35%,70%{rotate:-43deg}}
+.robot-face{cursor:pointer;transition:background .3s,filter .3s}
+.robot-face.is-happy{filter:drop-shadow(0 0 10px rgba(249,115,22,.35))}
+.robot-face.is-happy .robot-smile{width:31px;height:14px;border-bottom-width:3px}
+.robot-face.is-sad .robot-smile{width:27px;height:9px;border-bottom:0;border-top:2px solid #f9a66c;border-radius:18px 18px 0 0}
+.robot-face.is-sad .robot-eyes{transform:translateY(3px)}
+.robot-antenna{transform-origin:bottom center;transition:transform .35s ease}
+.robot-antenna.is-drooped{transform:rotate(48deg) translateY(2px)}
+.robot-antenna.is-drooped i{animation:none;opacity:.65}
+@media(max-width:640px){.node-crm{left:1%;bottom:0;scale:.88;transform-origin:bottom left}}
+@media(prefers-reduced-motion:reduce){.robot-arm.is-arm-hover{animation:none!important}}
