@@ -1,4 +1,6 @@
+import json
 import logging
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
@@ -22,6 +24,11 @@ from backend.services.validation import validate_lead, validate_phone
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/chat", tags=["Chat"])
+ABANDON_AFTER_MINUTES = 5
+LEAD_FIELDS = (
+    "name", "email", "phone", "company", "business_type", "requirement",
+    "budget", "timeline", "urgency", "purchase_intent", "decision_role",
+)
 
 
 class ChatMessageCreate(BaseModel):
@@ -49,102 +56,73 @@ class ChatEndRequest(BaseModel):
         return value
 
 
-@router.post("/message", response_model=APIResponse[dict])
-def send_chat_message(payload: ChatMessageCreate, db: Session = Depends(get_db)):
-    history = get_conversation_history(db, payload.session_id, limit=12)
+def _transcript(db: Session, session_id: str) -> str:
+    history = get_conversation_history(db, session_id)
+    return "\n".join(f"{item['role']}: {item['content']}" for item in history).strip()
 
+
+def _merge_extracted(existing_json: str | None, extracted: dict) -> dict:
     try:
-        reply = generate_reply(message=payload.message, history=history)
-    except GeminiConfigurationError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except GeminiServiceError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
-
-    add_message(db, payload.session_id, "user", payload.message)
-    add_message(db, payload.session_id, "assistant", reply)
-
-    return APIResponse(
-        success=True,
-        message="AI response generated successfully.",
-        data={
-            "session_id": payload.session_id,
-            "reply": reply,
-            "lead_saved": False,
-            "lead": None,
-        },
-    )
+        merged = json.loads(existing_json) if existing_json else {}
+    except (TypeError, json.JSONDecodeError):
+        merged = {}
+    for field in LEAD_FIELDS:
+        value = extracted.get(field)
+        if value is not None and str(value).strip():
+            merged[field] = value
+    return {field: merged.get(field) for field in LEAD_FIELDS}
 
 
-@router.post("/end", response_model=APIResponse[dict])
-def end_chat(payload: ChatEndRequest, db: Session = Depends(get_db)):
-    """Extract and save one lead after the visitor explicitly ends the chat."""
-    conversation = get_conversation(db, payload.session_id)
-    if conversation is None:
-        raise HTTPException(status_code=404, detail="Chat session not found.")
-
-    # Repeated clicks must not create another lead for the same chat.
+def _save_lead_from_conversation(db: Session, conversation, status: str) -> dict:
+    """Finalize a conversation idempotently, using the latest persisted extraction."""
     if conversation.lead_id:
         existing = get_lead_details(db, conversation.lead_id)
-        return APIResponse(
-            success=True,
-            message="This chat has already been saved.",
-            data={"lead_saved": True, "lead": existing, "missing_information": []},
-        )
+        conversation.status = status
+        db.commit()
+        return {"lead_saved": True, "lead": existing, "required_missing": []}
 
-    history = get_conversation_history(db, payload.session_id)
-    transcript = "\n".join(
-        f"{item['role']}: {item['content']}" for item in history
-    ).strip()
+    transcript = _transcript(db, conversation.session_id)
     if not transcript:
-        raise HTTPException(status_code=422, detail="There are no messages to save.")
+        conversation.status = status
+        db.commit()
+        return {"lead_saved": False, "lead": None, "required_missing": ["name", "phone number"]}
 
     try:
-        extraction = extract_lead(transcript)
-    except LeadGeminiConfigurationError as exc:
-        raise HTTPException(status_code=503, detail="Lead extraction is not configured.") from exc
-    except LeadExtractionError as exc:
-        raise HTTPException(status_code=502, detail="Could not extract lead details from this chat.") from exc
+        lead_data = json.loads(conversation.lead_data or "{}")
+    except json.JSONDecodeError:
+        lead_data = {}
 
-    lead_data = extraction["lead"]
-    missing = detect_missing_information(lead_data)
+    # Retry extraction at finalization if the latest per-message extraction was unavailable.
+    if not lead_data:
+        try:
+            lead_data = extract_lead(transcript)["lead"]
+        except (LeadGeminiConfigurationError, LeadExtractionError):
+            logger.exception("Lead extraction failed while finalizing chat %s", conversation.session_id)
+            conversation.status = status
+            db.commit()
+            return {"lead_saved": False, "lead": None, "required_missing": ["name", "phone number"]}
 
-    # Name and a valid phone number are the minimum required details.
     name = lead_data.get("name")
     phone = lead_data.get("phone")
-    valid_name = isinstance(name, str) and len(name.strip()) >= 2 and any(
-        character.isalpha() for character in name
-    )
+    valid_name = isinstance(name, str) and len(name.strip()) >= 2 and any(ch.isalpha() for ch in name)
     valid_phone = validate_phone(phone)
-    if not valid_name or not valid_phone:
-        required_missing = []
-        if not valid_name:
-            required_missing.append("name")
-        if not valid_phone:
-            required_missing.append("phone number")
-        return APIResponse(
-            success=True,
-            message="Chat ended, but the lead was not saved because a valid name and phone number are required.",
-            data={
-                "lead_saved": False,
-                "lead": None,
-                "missing_information": missing["missing_fields"],
-                "required_missing": required_missing,
-            },
-        )
+    required_missing = []
+    if not valid_name:
+        required_missing.append("name")
+    if not valid_phone:
+        required_missing.append("phone number")
 
-    validation_errors = validate_lead(lead_data)
-    if validation_errors:
-        return APIResponse(
-            success=True,
-            message="Chat ended, but the lead contains invalid contact information.",
-            data={
-                "lead_saved": False,
-                "lead": None,
-                "missing_information": missing["missing_fields"],
-                "validation_errors": validation_errors,
-            },
-        )
+    conversation.status = status
+    if required_missing:
+        db.commit()
+        return {"lead_saved": False, "lead": None, "required_missing": required_missing}
 
+    errors = validate_lead(lead_data)
+    if errors:
+        db.commit()
+        return {"lead_saved": False, "lead": None, "required_missing": [], "validation_errors": errors}
+
+    missing = detect_missing_information(lead_data)
     try:
         lead = create_lead(
             db,
@@ -170,18 +148,111 @@ def end_chat(payload: ChatEndRequest, db: Session = Depends(get_db)):
         apply_score(db, lead, calculate_score(lead))
         db.commit()
         db.refresh(lead)
-        link_conversation_to_lead(db, payload.session_id, lead.id)
+        link_conversation_to_lead(db, conversation.session_id, lead.id)
+        conversation.status = status
+        db.commit()
+        return {
+            "lead_saved": True,
+            "lead": lead_to_dict(lead),
+            "required_missing": [],
+            "missing_information": missing["missing_fields"],
+        }
     except Exception:
         db.rollback()
-        logger.exception("Could not save completed chat session %s", payload.session_id)
-        raise HTTPException(status_code=500, detail="Could not save this lead. Please try again.")
+        logger.exception("Could not save lead for chat session %s", conversation.session_id)
+        raise
+
+
+@router.post("/message", response_model=APIResponse[dict])
+def send_chat_message(payload: ChatMessageCreate, db: Session = Depends(get_db)):
+    history = get_conversation_history(db, payload.session_id, limit=12)
+    conversation = get_conversation(db, payload.session_id)
+    if conversation and conversation.status in {"closed", "abandoned"}:
+        raise HTTPException(status_code=409, detail="This chat has already ended. Start a new chat.")
+
+    try:
+        reply = generate_reply(message=payload.message, history=history)
+    except GeminiConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except GeminiServiceError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    add_message(db, payload.session_id, "user", payload.message)
+    add_message(db, payload.session_id, "assistant", reply)
+
+    # Save the transcript and the latest available extracted fields on every turn.
+    conversation = get_conversation(db, payload.session_id)
+    conversation.status = "active"
+    transcript = _transcript(db, payload.session_id)
+    try:
+        extracted = extract_lead(transcript).get("lead", {})
+        merged = _merge_extracted(conversation.lead_data, extracted)
+        conversation.lead_data = json.dumps(merged)
+    except (LeadGeminiConfigurationError, LeadExtractionError):
+        # Chat remains usable even if extraction is temporarily unavailable.
+        logger.warning("Incremental lead extraction failed for chat %s", payload.session_id, exc_info=True)
+    conversation.updated_at = datetime.now(timezone.utc)
+    db.commit()
 
     return APIResponse(
         success=True,
-        message="Chat completed and lead saved successfully.",
+        message="AI response generated and conversation saved.",
         data={
-            "lead_saved": True,
-            "lead": lead_to_dict(lead),
-            "missing_information": missing["missing_fields"],
+            "session_id": payload.session_id,
+            "reply": reply,
+            "lead_saved": False,
+            "lead": None,
         },
     )
+
+
+@router.post("/end", response_model=APIResponse[dict])
+def end_chat(payload: ChatEndRequest, db: Session = Depends(get_db)):
+    conversation = get_conversation(db, payload.session_id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="Chat session not found.")
+    try:
+        result = _save_lead_from_conversation(db, conversation, "closed")
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Could not save this lead. Please try again.") from exc
+    return APIResponse(
+        success=True,
+        message="Chat completed. " + ("Lead saved to CRM." if result["lead_saved"] else "Conversation retained; required contact details were not available."),
+        data=result,
+    )
+
+
+@router.post("/abandon", response_model=APIResponse[dict])
+def abandon_chat(payload: ChatEndRequest, db: Session = Depends(get_db)):
+    """Best-effort browser-exit signal; server-side inactivity is also checked on chat requests."""
+    conversation = get_conversation(db, payload.session_id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="Chat session not found.")
+    try:
+        result = _save_lead_from_conversation(db, conversation, "abandoned")
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Could not finalize abandoned chat.") from exc
+    return APIResponse(
+        success=True,
+        message="Chat marked as Abandoned Chat.",
+        data={**result, "status": "abandoned"},
+    )
+
+
+@router.post("/sweep-abandoned", response_model=APIResponse[dict])
+def sweep_abandoned_chats(db: Session = Depends(get_db)):
+    """Finalize conversations idle for five minutes; intended for a scheduled Render cron call."""
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=ABANDON_AFTER_MINUTES)
+    stale = db.query(__import__("backend.models", fromlist=["Conversation"]).Conversation).filter(
+        __import__("backend.models", fromlist=["Conversation"]).Conversation.status == "active",
+        __import__("backend.models", fromlist=["Conversation"]).Conversation.updated_at < cutoff,
+    ).all()
+    processed = 0
+    for conversation in stale:
+        try:
+            _save_lead_from_conversation(db, conversation, "abandoned")
+            processed += 1
+        except Exception:
+            db.rollback()
+            logger.exception("Failed to finalize stale conversation %s", conversation.session_id)
+    return APIResponse(success=True, message="Abandoned chat sweep completed.", data={"processed": processed})
