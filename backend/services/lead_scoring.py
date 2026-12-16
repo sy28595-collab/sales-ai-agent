@@ -112,8 +112,6 @@ def _gemini_factor_assessment(lead: Lead) -> list[FactorResult] | None:
     if not api_key or api_key == "YOUR_ACTUAL_GEMINI_API_KEY":
         return None
 
-    from google import genai
-
     model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
     evidence = {
         "requirement": lead.service_requirement,
@@ -154,6 +152,8 @@ def _gemini_factor_assessment(lead: Lead) -> list[FactorResult] | None:
     )
     client = None
     try:
+        from google import genai
+
         client = genai.Client(api_key=api_key)
         response = client.models.generate_content(
             model=model,
@@ -203,7 +203,10 @@ def _gemini_factor_assessment(lead: Lead) -> list[FactorResult] | None:
         if client is not None:
             close = getattr(client, "close", None)
             if callable(close):
-                close()
+                try:
+                    close()
+                except Exception:
+                    logger.debug("Could not close Gemini scoring client cleanly.", exc_info=True)
 
 
 def calculate_score(lead: Lead) -> ScoreResult:
