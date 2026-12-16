@@ -52,6 +52,7 @@ def mock_extraction(monkeypatch, lead=None):
 
 
 def test_valid_extraction_persists_and_scores_lead(client, db, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     mock_extraction(monkeypatch)
     response = client.post(
         "/api/v1/leads/extract",
