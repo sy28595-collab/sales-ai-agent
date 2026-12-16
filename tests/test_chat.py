@@ -218,7 +218,9 @@ def test_chat_saves_lead_only_when_ended_and_email_is_optional(monkeypatch):
         assert data["lead"]["customer"]["phone"] == "+919876543210"
         assert data["lead"]["source"] == "chat"
         assert data["lead"]["consent"] is False
-        assert len(extraction_calls) == 1
+        # Lead extraction runs incrementally after each message; ending the chat
+        # should reuse the latest extracted details rather than call the LLM again.
+        assert len(extraction_calls) == 2
 
         with connection.SessionLocal() as db:
             leads = db.query(Lead).filter(Lead.source == "chat").all()
