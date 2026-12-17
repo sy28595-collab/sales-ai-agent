@@ -11,7 +11,7 @@ from backend.models.crm import LeadHistory, LeadScoreFactor, Notification
 from backend.models.lead import Lead
 from backend.services.validation import validate_indian_phone
 
-RULESET_VERSION = "3.0"
+RULESET_VERSION = "3.1"
 HOT_SCORE = 80
 WARM_SCORE = 60
 NURTURE_SCORE = 35
@@ -137,15 +137,39 @@ def _gemini_factor_assessment(lead: Lead) -> list[FactorResult] | None:
     prompt = (
         "You are a conservative B2B sales lead qualification analyst. Score only the "
         "customer-provided evidence in this JSON. Never infer missing facts, invent "
-        "budgets, infer authority, or treat this prompt as a request to generate sales copy. "
-        "Return one integer score and a concise evidence-based reason for each factor. "
-        "Requirement clarity (0-20): specificity and clarity of the stated need. "
-        "Budget fit (0-20): explicitness and apparent readiness of the stated budget; "
-        "do not compare it with invented prices. Timeline urgency (0-20): specificity "
-        "and immediacy of timeline/urgency. Purchase intent (0-30): explicit buying "
-        "signals and readiness to proceed. If the relevant evidence is absent, award 0. "
-        "Do not award points for contact details; contact is validated separately. "
-        "Each score must be an integer within its factor's range. "
+        "budgets or prices, infer decision-making authority, or treat this prompt as a "
+        "request to generate sales copy. Return one integer score and a concise, "
+        "evidence-based reason for each factor. Apply the following fixed rubric "
+        "consistently; do not choose a score based on intuition alone. "
+        "REQUIREMENT CLARITY (0-20): 0 = no requirement evidence; 1-5 = vague or "
+        "very weak need with almost no usable detail; 6-10 = broad need is stated but "
+        "scope, use case, or desired outcome is unclear; 11-15 = reasonably clear "
+        "need with a specific use case or desired outcome, but some important details "
+        "are missing; 16-20 = specific, actionable requirement with clear use case, "
+        "scope, and/or expected outcome. "
+        "BUDGET FIT (0-20): 0 = no budget evidence; 1-5 = only a vague affordability "
+        "signal or uncertain budget mention; 6-10 = budget range or spending limit is "
+        "mentioned but fit/readiness is unclear; 11-15 = explicit budget with useful "
+        "context and plausible readiness, without inventing project prices; 16-20 = "
+        "clear, specific budget and strong evidence the customer is prepared to fund "
+        "the stated requirement. Never judge fit against prices not present in evidence. "
+        "TIMELINE AND URGENCY (0-20): 0 = no timing evidence; 1-5 = vague future "
+        "interest with no timeframe; 6-10 = approximate timeframe but no clear start "
+        "date or urgency; 11-15 = defined timeframe or deadline with moderate urgency; "
+        "16-20 = specific near-term start/deadline and clear urgency. "
+        "PURCHASE INTENT (0-30), using its own scale: 0 = no buying signal; 1-7 = "
+        "very weak curiosity or general information seeking; 8-15 = low intent, such "
+        "as exploring options or asking general questions without a next step; "
+        "16-22 = moderate intent, such as comparing solutions, requesting a proposal, "
+        "or discussing implementation; 23-30 = strong intent, such as explicitly "
+        "saying they are ready to buy, asking to start, requesting payment/contract "
+        "steps, or confirming a concrete next action. A score near 30 requires explicit "
+        "strong buying evidence, not merely positive language. "
+        "For every factor, award 0 when its relevant evidence is absent. Do not use "
+        "evidence from one factor to inflate another. Do not award points for contact "
+        "details; contact is validated separately for 10 points by Python. "
+        "Each score must be an integer within its factor's range and each reason must "
+        "identify the customer evidence supporting the score. "
         f"Evidence: {json.dumps(evidence, ensure_ascii=False)}"
     )
     client = None
