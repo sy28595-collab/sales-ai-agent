@@ -1,3 +1,6 @@
+import sys
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -429,7 +432,7 @@ def test_qualified_lead_is_scored_and_notified(monkeypatch) -> None:
         assert lead["category"] == "Hot"
         assert lead["status"] == "qualified"
         assert len(lead["score_factors"]) == 5
-        assert lead["scoring_version"] == "3.1"
+        assert lead["scoring_version"] == "3.2"
 
         notifications = client.get("/api/v1/notifications?unread_only=true")
         assert notifications.status_code == 200
@@ -888,3 +891,42 @@ def test_crm_actions_on_missing_lead_return_404(monkeypatch) -> None:
         lead_id = response_data(created)["id"]
         invalid = client.patch(f"/api/v1/leads/{lead_id}/status", json={"status": "super_hot"})
         assert invalid.status_code == 400
+
+def test_gemini_uses_message_evidence_when_dedicated_fields_are_empty(monkeypatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.8-flash")
+
+    response_text = (
+        '{"requirement_clarity":{"points":15,"reason":"Message states a clear chatbot need"},'
+        '"budget_fit":{"points":0,"reason":"No budget mentioned"},'
+        '"timeline_urgency":{"points":12,"reason":"Message states a near-term timeline"},'
+        '"purchase_intent":{"points":18,"reason":"Message asks to proceed with implementation"}}'
+    )
+
+    class FakeModels:
+        def generate_content(self, **_kwargs):
+            return SimpleNamespace(text=response_text)
+
+    class FakeClient:
+        def __init__(self, **_kwargs):
+            self.models = FakeModels()
+
+        def close(self):
+            pass
+
+    fake_google = SimpleNamespace(genai=SimpleNamespace(Client=FakeClient))
+    monkeypatch.setitem(sys.modules, "google", fake_google)
+
+    lead = SimpleNamespace(
+        service_requirement=None,
+        budget=None,
+        timeline=None,
+        urgency=None,
+        purchase_intent=None,
+        message="Need a website chatbot implemented next month. Please send the next steps.",
+    )
+    factors = lead_scoring._gemini_factor_assessment(lead)
+
+    assert factors is not None
+    assert [factor.points for factor in factors] == [15, 0, 12, 18]
+\n
