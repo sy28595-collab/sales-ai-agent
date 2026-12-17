@@ -428,7 +428,7 @@ def test_qualified_lead_is_scored_and_notified(monkeypatch) -> None:
         assert lead["category"] == "Hot"
         assert lead["status"] == "qualified"
         assert len(lead["score_factors"]) == 5
-        assert lead["scoring_version"] == "3.0"
+        assert lead["scoring_version"] == "3.1"
 
         notifications = client.get("/api/v1/notifications?unread_only=true")
         assert notifications.status_code == 200
