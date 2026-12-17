@@ -172,6 +172,7 @@ def test_crm_search_filters_and_pagination_use_standard_envelope(monkeypatch) ->
                 json={
                     "customer": {
                         "name": name,
+                        "email": f"{name.lower().replace(' ', '.')}@example.com",
                         "company": company,
                     },
                     "source": "manual",
@@ -210,7 +211,7 @@ def test_clearing_scoring_input_recalculates_lead(monkeypatch) -> None:
         created = client.post(
             "/api/v1/leads",
             json={
-                "customer": {"name": "Clear Requirement"},
+                "customer": {"name": "Clear Requirement", "email": "clear@example.com"},
                 "source": "manual",
                 "consent": True,
                 "service_requirement": "CRM integration",
@@ -237,7 +238,7 @@ def test_rescoring_preserves_manual_override_and_pipeline_stage(monkeypatch) -> 
         created = client.post(
             "/api/v1/leads",
             json={
-                "customer": {"name": "Manual Override"},
+                "customer": {"name": "Manual Override", "email": "override@example.com"},
                 "source": "manual",
                 "consent": True,
                 "service_requirement": "CRM integration",
@@ -281,7 +282,7 @@ def test_error_envelope_pipeline_stage_and_cors(monkeypatch) -> None:
         disqualified = client.post(
             "/api/v1/leads",
             json={
-                "customer": {"name": "Unqualified"},
+                "customer": {"name": "Unqualified", "email": "unqualified@example.com"},
                 "consent": True,
             },
         )
@@ -370,7 +371,7 @@ def test_admin_api_key_protects_crm_and_notification_routes(monkeypatch) -> None
             "/api/v1/leads",
             headers={"X-API-Key": ""},
             json={
-                "customer": {"name": "Protected Lead"},
+                "customer": {"name": "Protected Lead", "email": "protected@example.com"},
                 "consent": True,
                 "service_requirement": "Sales automation",
                 "budget": "$10k",
@@ -477,20 +478,20 @@ def test_manual_add_uses_shared_hybrid_scoring(monkeypatch) -> None:
 
 def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> None:
     scenarios = [
-        ("empty", {}, 0, "Disqualified", [0, 0, 0, 0, 0]),
+        ("empty", {}, 10, "Disqualified", [0, 10, 0, 0, 0]),
         (
             "requirement only",
             {"service_requirement": "CRM setup"},
-            20,
+            30,
             "Disqualified",
-            [20, 0, 0, 0, 0],
+            [20, 10, 0, 0, 0],
         ),
         (
             "two signals",
             {"service_requirement": "CRM setup", "budget": "$5k"},
-            40,
+            50,
             "Nurture",
-            [20, 0, 20, 0, 0],
+            [20, 10, 20, 0, 0],
         ),
         (
             "three signals",
@@ -499,9 +500,9 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
                 "budget": "$5k",
                 "timeline": "Next month",
             },
-            60,
+            70,
             "Warm",
-            [20, 0, 20, 20, 0],
+            [20, 10, 20, 20, 0],
         ),
         (
             "four signals",
@@ -511,9 +512,9 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
                 "timeline": "Next month",
                 "purchase_intent": "Ready",
             },
-            90,
+            100,
             "Hot",
-            [20, 0, 20, 20, 30],
+            [20, 10, 20, 20, 30],
         ),
         (
             "all factors",
@@ -535,7 +536,7 @@ def test_scoring_scenarios_persist_factors_and_notify_only_hot(monkeypatch) -> N
             payload = {
                 "customer": {
                     "name": label,
-                    "email": "complete@example.com" if label == "all factors" else None,
+                    "email": f"{label.replace(' ', '.')}@example.com",
                 },
                 "source": "manual",
                 "consent": True,
@@ -584,7 +585,7 @@ def test_consent_is_required_and_score_updates_after_lead_changes(monkeypatch) -
         response = client.post(
             "/api/v1/leads",
             json={
-                "customer": {"name": "Jordan Lee"},
+                "customer": {"name": "Jordan Lee", "email": "jordan@example.com"},
                 "source": "chat",
                 "consent": False,
                 "service_requirement": "Lead management",
@@ -593,7 +594,7 @@ def test_consent_is_required_and_score_updates_after_lead_changes(monkeypatch) -
             },
         )
         lead = created_lead(client, response)
-        assert lead["score"] == 60
+        assert lead["score"] == 70
         assert lead["status"] == "new"
         assert response_data(client.get("/api/v1/notifications")) == []
 
@@ -606,7 +607,7 @@ def test_consent_is_required_and_score_updates_after_lead_changes(monkeypatch) -
             f"/api/v1/leads/{lead['id']}", json={"purchase_intent": "Interested"}
         )
         assert updated.status_code == 200
-        assert response_data(updated)["score"] == 90
+        assert response_data(updated)["score"] == 100
         assert response_data(updated)["status"] == "qualified"
         assert len(response_data(client.get("/api/v1/notifications"))) == 1
 
@@ -682,11 +683,22 @@ def test_score_categories_and_contact_validation(monkeypatch) -> None:
         )
         assert invalid_manual_phone.status_code == 422
 
-        # Internal/manual leads can exist without contact details and score accordingly.
-        response = client.post(
+        # Every source, including manual CRM, must provide one valid contact method.
+        missing_manual_contact = client.post(
             "/api/v1/leads",
             json={
                 "customer": {"name": "Casey"},
+                "source": "manual",
+                "consent": True,
+                "service_requirement": "CRM setup",
+            },
+        )
+        assert missing_manual_contact.status_code == 422
+
+        response = client.post(
+            "/api/v1/leads",
+            json={
+                "customer": {"name": "Casey", "email": "casey@example.com"},
                 "source": "manual",
                 "consent": True,
                 "service_requirement": "CRM setup",
@@ -696,14 +708,13 @@ def test_score_categories_and_contact_validation(monkeypatch) -> None:
             },
         )
         lead = created_lead(client, response)
-        assert lead["score"] == 90
+        assert lead["score"] == 100
         assert lead["category"] == "Hot"
         contact = next(
             factor for factor in lead["score_factors"]
             if factor["factor"] == "valid_contact"
         )
-        assert contact["points"] == 0
-        assert contact["reason"] == "No valid email or phone provided"
+        assert contact["points"] == 10
         assert len(response_data(client.get("/api/v1/notifications"))) == 1
 
 
@@ -727,7 +738,7 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
         nurture_response = client.post(
             "/api/v1/leads",
             json={
-                "customer": {"name": "Sam"},
+                "customer": {"name": "Sam", "email": "sam@example.com"},
                 "source": "manual",
                 "consent": True,
                 "service_requirement": "Consulting",
@@ -735,7 +746,7 @@ def test_valid_phone_and_warm_nurture_classification(monkeypatch) -> None:
             },
         )
         nurture_lead = created_lead(client, nurture_response)
-        assert nurture_lead["score"] == 40
+        assert nurture_lead["score"] == 50
         assert nurture_lead["category"] == "Nurture"
 
         warm_response = client.post(
@@ -760,7 +771,7 @@ def test_admin_api_key_protects_crm_dashboard_routes(monkeypatch) -> None:
         created = client.post(
             "/api/v1/leads",
             headers={"X-API-Key": ""},
-            json={"customer": {"name": "CRM Lead"}, "consent": True},
+            json={"customer": {"name": "CRM Lead", "email": "crm@example.com"}, "consent": True},
         )
         assert created.status_code == 201
         lead_id = response_data(created)["id"]
@@ -807,7 +818,7 @@ def test_list_leads_filters_by_pipeline_stage(monkeypatch) -> None:
             response_data(
                 client.post(
                     "/api/v1/leads",
-                    json={"customer": {"name": f"Stage Lead {n}"}, "consent": True},
+                    json={"customer": {"name": f"Stage Lead {n}", "email": f"stage{n}@example.com"}, "consent": True},
                 )
             )["id"]
             for n in range(3)
@@ -846,7 +857,7 @@ def test_crm_actions_on_missing_lead_return_404(monkeypatch) -> None:
 
         # Invalid input on a lead that exists is still a 400, not a 404.
         created = client.post(
-            "/api/v1/leads", json={"customer": {"name": "Real Lead"}, "consent": True}
+            "/api/v1/leads", json={"customer": {"name": "Real Lead", "email": "real@example.com"}, "consent": True}
         )
         lead_id = response_data(created)["id"]
         invalid = client.patch(f"/api/v1/leads/{lead_id}/status", json={"status": "super_hot"})
