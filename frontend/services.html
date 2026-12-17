@@ -120,7 +120,7 @@
         <div class="service-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 39V26h8v13M20 39V17h8v22M32 39V8h8v31" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="m8 19 11-7 9 2 12-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <div class="sm-heading">
             <div class="sm-title-row"><h2 id="service-lead-scoring-title">Lead Scoring</h2><span class="service-tag tag-live">Available</span></div>
-            <p>See which enquiries to follow up first, and why.</p>
+            <p>Understand lead quality through evidence-based AI assessment and fixed scoring rules.</p>
         </div>
         <button class="sm-close" type="button" data-close-modal aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
@@ -128,11 +128,32 @@
         <section>
             <h3>Five factors, 100 points</h3>
             <ul class="sm-factors sm-tile">
-                <li><div><strong>Requirement clarity</strong> <span>The customer says what they need</span></div><b>20 points</b></li>
-                <li><div><strong>Valid contact details</strong> <span>A valid email address or phone number</span></div><b>20 points</b></li>
-                <li><div><strong>Budget</strong> <span>A budget is shared</span></div><b>20 points</b></li>
-                <li><div><strong>Timeline</strong> <span>A start date or deadline is shared</span></div><b>20 points</b></li>
-                <li><div><strong>Purchase intent</strong> <span>The customer shows they plan to buy</span></div><b>20 points</b></li>
+                <li><div><strong>Requirement clarity</strong><span>Gemini assesses how specific and actionable the customer's need is.</span></div><b>20 points</b></li>
+                <li><div><strong>Valid contact</strong><span>Python validates at least one valid email address or Indian mobile number.</span></div><b>10 points</b></li>
+                <li><div><strong>Budget fit</strong><span>Gemini assesses the clarity of the stated budget and funding readiness.</span></div><b>20 points</b></li>
+                <li><div><strong>Timeline &amp; urgency</strong><span>Gemini assesses how specific and time-sensitive the requirement is.</span></div><b>20 points</b></li>
+                <li><div><strong>Purchase intent</strong><span>Gemini looks for concrete buying signals and readiness to take the next step.</span></div><b>30 points</b></li>
+            </ul>
+            <p class="sm-text">Gemini scores the four qualitative factors (90 points maximum). Python independently validates contact details (10 points), checks every score limit and calculates the final total.</p>
+        </section>
+        <section>
+            <h3>Gemini rubric: 20-point factors</h3>
+            <ul class="sm-features">
+                <li class="sm-tile"><strong>0 points — No evidence</strong><span>The customer has not provided information relevant to this factor.</span></li>
+                <li class="sm-tile"><strong>1–5 — Very weak evidence</strong><span>Vague or minimal information; there is almost no usable detail.</span></li>
+                <li class="sm-tile"><strong>6–10 — Low evidence</strong><span>A basic signal is present, but important details or clarity are missing.</span></li>
+                <li class="sm-tile"><strong>11–15 — Moderate evidence</strong><span>Useful, reasonably clear information is provided, but some gaps remain.</span></li>
+                <li class="sm-tile"><strong>16–20 — Strong evidence</strong><span>Specific, actionable information strongly supports the factor.</span></li>
+            </ul>
+        </section>
+        <section>
+            <h3>Purchase intent: separate 30-point rubric</h3>
+            <ul class="sm-features">
+                <li class="sm-tile"><strong>0 — No buying signal</strong><span>No evidence that the customer is considering a purchase.</span></li>
+                <li class="sm-tile"><strong>1–7 — Very weak</strong><span>Only curiosity or a vague expression of interest.</span></li>
+                <li class="sm-tile"><strong>8–15 — Low</strong><span>Exploring options or asking general questions without a clear next step.</span></li>
+                <li class="sm-tile"><strong>16–22 — Moderate</strong><span>Comparing solutions, requesting a proposal or discussing implementation.</span></li>
+                <li class="sm-tile"><strong>23–30 — Strong</strong><span>Explicit readiness to buy, start the project, discuss payment/contract steps or confirm a concrete next action. Scores near 30 require strong, explicit evidence.</span></li>
             </ul>
         </section>
         <section>
@@ -140,26 +161,27 @@
             <div class="sm-example sm-tile">
                 <div class="sm-example-top">
                     <p class="sm-text">“We need a chat assistant on our website next month. Email me at priya@example.com.”</p>
-                    <p class="sm-total"><strong>60<small> / 100</small></strong><em>Warm lead</em></p>
+                    <p class="sm-total"><strong>38<small> / 100</small></strong><em>Nurture lead</em></p>
                 </div>
                 <ul class="sm-bar">
-                    <li class="is-earned">Requirement <b>20</b></li>
-                    <li class="is-earned">Contact <b>20</b></li>
-                    <li>Budget <b>0</b></li>
-                    <li class="is-earned">Timeline <b>20</b></li>
-                    <li>Intent <b>0</b></li>
+                    <li class="is-earned">Requirement <b>14/20</b></li>
+                    <li class="is-earned">Contact <b>10/10</b></li>
+                    <li>Budget <b>0/20</b></li>
+                    <li class="is-earned">Timeline <b>14/20</b></li>
+                    <li>Intent <b>0/30</b></li>
                 </ul>
-                <p class="sm-text">No budget or purchase intent yet, so those two factors score 0. Sharing a budget would bring this lead to 80 and make it Hot.</p>
+                <p class="sm-text">Illustrative breakdown only. The message gives a clear need, a valid email and a timeframe, but no budget or explicit buying commitment. Gemini's actual marks depend on the evidence it assesses.</p>
             </div>
         </section>
         <section>
             <h3>Lead categories</h3>
             <ul class="sm-categories">
                 <li class="sm-tile" style="--tone: #f43f5e"><strong>Hot</strong><span>80–100</span></li>
-                <li class="sm-tile" style="--tone: #f59e0b"><strong>Warm</strong><span>50–79</span></li>
-                <li class="sm-tile" style="--tone: #3b82f6"><strong>Nurture</strong><span>30–49</span></li>
-                <li class="sm-tile" style="--tone: #a8a29e"><strong>Disqualified</strong><span>0–29</span></li>
+                <li class="sm-tile" style="--tone: #f59e0b"><strong>Warm</strong><span>60–79</span></li>
+                <li class="sm-tile" style="--tone: #3b82f6"><strong>Nurture</strong><span>35–59</span></li>
+                <li class="sm-tile" style="--tone: #a8a29e"><strong>Disqualified</strong><span>0–34</span></li>
             </ul>
+            <p class="sm-text">If Gemini is unavailable or returns invalid scores, the backend uses its deterministic fallback. Missing information is never inferred.</p>
         </section>
     </div>
 </dialog>
