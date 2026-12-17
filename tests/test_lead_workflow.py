@@ -683,6 +683,32 @@ def test_score_categories_and_contact_validation(monkeypatch) -> None:
         )
         assert invalid_manual_phone.status_code == 422
 
+        # A valid phone is sufficient even when an optional email is malformed.
+        valid_phone_with_bad_email = client.post(
+            "/api/v1/leads",
+            json={
+                "customer": {
+                    "name": "Phone Contact",
+                    "email": "not-an-email",
+                    "phone": "9876543210",
+                },
+                "source": "website_form",
+                "consent": True,
+            },
+        )
+        assert valid_phone_with_bad_email.status_code == 201
+
+        # Chat and manual CRM must also reject submissions without contact.
+        missing_chat_contact = client.post(
+            "/api/v1/leads",
+            json={
+                "customer": {"name": "Chat Without Contact"},
+                "source": "chat",
+                "consent": True,
+            },
+        )
+        assert missing_chat_contact.status_code == 422
+
         # Every source, including manual CRM, must provide one valid contact method.
         missing_manual_contact = client.post(
             "/api/v1/leads",
