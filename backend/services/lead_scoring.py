@@ -11,7 +11,7 @@ from backend.models.crm import LeadHistory, LeadScoreFactor, Notification
 from backend.models.lead import Lead
 from backend.services.validation import validate_indian_phone
 
-RULESET_VERSION = "3.1"
+RULESET_VERSION = "3.2"
 HOT_SCORE = 80
 WARM_SCORE = 60
 NURTURE_SCORE = 35
@@ -204,16 +204,19 @@ def _gemini_factor_assessment(lead: Lead) -> list[FactorResult] | None:
                 or not reason.strip()
             ):
                 raise ValueError(f"Invalid Gemini score factor: {name}")
-            # Missing source information must always receive zero, even if the model errs.
-            source_value = {
-                "requirement_clarity": lead.service_requirement,
-                "budget_fit": lead.budget,
-                "timeline_urgency": lead.timeline or lead.urgency,
-                "purchase_intent": lead.purchase_intent,
+            # The customer may provide evidence in the free-text message rather
+            # than the dedicated form field. Keep Gemini's mark when either source
+            # contains information; Gemini itself decides whether that message is
+            # relevant to this specific factor.
+            source_values = {
+                "requirement_clarity": (lead.service_requirement, lead.message),
+                "budget_fit": (lead.budget, lead.message),
+                "timeline_urgency": (lead.timeline, lead.urgency, lead.message),
+                "purchase_intent": (lead.purchase_intent, lead.message),
             }[name]
-            if not _present(source_value):
+            if not any(_present(value) for value in source_values):
                 points = 0
-                reason = f"No {name.replace('_', ' ')} information provided"
+                reason = f"No {name.replace('_', ' ')} evidence provided"
             factors.append(
                 FactorResult(name=name, points=points, maximum=maximum, reason=reason.strip()[:1000])
             )

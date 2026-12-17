@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from backend.services.validation import validate_email, validate_indian_phone, validate_phone
+from backend.services.validation import validate_email, validate_indian_phone
 
 
 T = TypeVar("T")
@@ -32,16 +32,15 @@ class CustomerCreate(BaseModel):
     @field_validator("email")
     @classmethod
     def valid_email_if_provided(cls, value: str | None) -> str | None:
-        if value is not None and not validate_email(value):
-            raise ValueError("Enter a valid email address.")
-        return value
+        # Email is optional when a valid Indian mobile number is supplied.
+        return value if value is None or validate_email(value) else None
 
     @field_validator("phone")
     @classmethod
     def valid_phone_if_provided(cls, value: str | None) -> str | None:
-        if value is not None and not validate_phone(value):
-            raise ValueError("Enter a valid phone number.")
-        return value
+        # Phone is optional when a valid email address is supplied.
+        # Only valid Indian mobile numbers count as a contact method.
+        return value if value is None or validate_indian_phone(value) else None
 
 
 class LeadCreate(BaseModel):
@@ -75,21 +74,12 @@ class LeadCreate(BaseModel):
         return data
 
     @model_validator(mode="after")
-    def validate_website_form_contact(self) -> "LeadCreate":
-        if self.source == "website_form":
-            email = self.customer.email
-            phone = self.customer.phone
-            if not email and not phone:
-                raise ValueError(
-                    "Provide at least one valid contact: email address or Indian mobile number."
-                )
-            if phone and not validate_indian_phone(phone):
-                raise ValueError(
-                    "Enter a valid Indian mobile number with 10 digits (or +91 followed by 10 digits)."
-                )
-        if self.source == "manual" and self.customer.phone and not validate_indian_phone(self.customer.phone):
+    def validate_customer_contact(self) -> "LeadCreate":
+        # At least one contact method must remain valid after optional-field
+        # normalization in CustomerCreate.
+        if not self.customer.email and not self.customer.phone:
             raise ValueError(
-                "Manual CRM entries must use a valid Indian mobile number with 10 digits."
+                "Provide at least one valid contact: email address or Indian mobile number."
             )
         return self
 
