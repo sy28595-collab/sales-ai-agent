@@ -929,4 +929,3 @@ def test_gemini_uses_message_evidence_when_dedicated_fields_are_empty(monkeypatc
 
     assert factors is not None
     assert [factor.points for factor in factors] == [15, 0, 12, 18]
-\n
