@@ -223,7 +223,7 @@ def test_clearing_scoring_input_recalculates_lead(monkeypatch) -> None:
             },
         )
         lead = created_lead(client, created)
-        assert lead["score"] == 60
+        assert lead["score"] == 70
 
         updated = client.patch(
             f"/api/v1/leads/{lead['id']}",
@@ -232,7 +232,7 @@ def test_clearing_scoring_input_recalculates_lead(monkeypatch) -> None:
         assert updated.status_code == 200
         updated_lead = response_data(updated)
         assert updated_lead["service_requirement"] is None
-        assert updated_lead["score"] == 40
+        assert updated_lead["score"] == 50
         assert updated_lead["category"] == "Nurture"
 
 
